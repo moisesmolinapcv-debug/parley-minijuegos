@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Escudo de ronda verificable">
+<title>Escudo de ronda verificable</title>
+<path d="M32 5l22 8v17c0 14.5-9.2 23.6-22 29C19.2 53.6 10 44.5 10 30V13z" fill="#2954C6" stroke="#020100" stroke-width="3.2" stroke-linejoin="round"/>
+<path d="M32 10.5l17 6.2v13c0 11.4-7 18.8-17 23.2-10-4.4-17-11.8-17-23.2v-13z" fill="#0D1F63" stroke="#F5E525" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="32" cy="31" r="12" fill="#53CC55" stroke="#020100" stroke-width="2.6"/>
+<path d="M26 31.5l4.2 4.3 8.3-9" fill="none" stroke="#00082C" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

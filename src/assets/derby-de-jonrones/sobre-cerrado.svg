@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Sobre sorpresa cerrado">
+<title>Sobre sorpresa cerrado</title>
+<rect x="6" y="14" width="52" height="36" rx="6" fill="#2954C6" stroke="#020100" stroke-width="3" stroke-linejoin="round"/>
+<path d="M9 17l23 18 23-18" fill="#0D1F63" stroke="#020100" stroke-width="3" stroke-linejoin="round"/>
+<path d="M9 47l16-13M55 47L39 34" fill="none" stroke="#3A63D8" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="32" cy="34" r="10.5" fill="#F5E525" stroke="#020100" stroke-width="2.6"/>
+<polygon points="32,26.2 34.1,30.6 39,31.2 35.4,34.6 36.3,39.4 32,37 27.7,39.4 28.6,34.6 25,31.2 29.9,30.6" fill="#FFFFFF" stroke="#020100" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subida al Palco · Mini Juegos Parley (maqueta DEMO)</title>
+<link rel="icon" href="../ui-kit/assets/parley-iso.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Roboto:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="../ui-kit/tokens.css">
+<link rel="stylesheet" href="../ui-kit/components.css">
+<link rel="stylesheet" href="mockups.css">
+</head>
+<body class="fondo-estadio">
+<!-- Estado de ejemplo: nivel 3 = Estadio La Cotufera, torre 3 de 5 (tramo Fácil 4/1, 8 pisos, entrada 20),
+     a mitad de ronda con el piso 3 superado. Cifras según docs/balance/BALANCE.md (tabla de niveles de Subida al Palco). -->
+
+<header class="hud">
+  <a class="btn btn--icono btn--fantasma" href="lobby.html" aria-label="Volver al lobby"><span aria-hidden="true" style="font-size:1.6em;line-height:1">‹</span></a>
+  <div class="hud__centro"><span class="hud__juego">Subida al Palco</span><span class="hud__nivel">Entrada pagada: 20</span></div>
+  <div class="hud__der">
+    <span class="chip-fichas" aria-label="2.430 Fichas Parley"><img class="icono" src="../ui-kit/icons/ficha.svg" alt="">2.430</span>
+  </div>
+</header>
+
+<main class="contenedor juego juego--torre">
+
+  <!-- Estadio y torre (selector) -->
+  <section class="g-selector panel selector-compacto" aria-label="Estadio y torre">
+    <div class="selector-nivel">
+      <button class="btn btn--icono btn--fantasma selector-nivel__flecha" type="button" aria-label="Torre anterior">‹</button>
+      <div class="selector-nivel__info">
+        <div class="selector-nivel__nivel">Torre 3 de 5</div>
+        <div class="selector-nivel__tramo">La Cotufera · Fácil · Meta: piso 2</div>
+      </div>
+      <button class="btn btn--icono btn--fantasma selector-nivel__flecha" type="button" aria-label="Torre siguiente (bloqueada)" disabled><img class="icono" src="../ui-kit/icons/candado.svg" alt=""></button>
+    </div>
+  </section>
+
+  <!-- Multiplicador -->
+  <section class="g-multi panel multiplicador" aria-live="polite" aria-label="Multiplicador actual">
+    <span class="multiplicador__valor texto-logo texto-logo--amarillo">×2,29</span>
+    <span class="multiplicador__sub">Siguiente piso: <strong>×3,06</strong> (2★) · Prob. 75 % (3/4)</span>
+    <span class="meta-ok"><img src="../ui-kit/icons/check.svg" alt="">Meta: piso 2 superado</span>
+  </section>
+
+  <!-- Torre -->
+  <section class="g-tablero escenario-torre" aria-label="Torre de 8 pisos">
+    <div class="cartel-palco">
+      <img src="../ui-kit/icons/trofeo.svg" alt="">
+      <b class="texto-logo texto-logo--amarillo">Palco VIP ×9,68</b>
+      <span>La cima: premio máximo</span>
+    </div>
+    <div class="torre">
+      <div class="piso piso--cima" style="--n:4"><span class="piso__num">8</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 8, casilla 1, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 8, casilla 2, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 8, casilla 3, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 8, casilla 4, bloqueada"></button></div><span class="piso__mult">×9,68</span></div>
+      <div class="piso piso--bloqueado" style="--n:4"><span class="piso__num">7</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 7, casilla 1, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 7, casilla 2, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 7, casilla 3, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 7, casilla 4, bloqueada"></button></div><span class="piso__mult">×7,26</span></div>
+      <div class="piso piso--bloqueado" style="--n:4"><span class="piso__num">6</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 6, casilla 1, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 6, casilla 2, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 6, casilla 3, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 6, casilla 4, bloqueada"></button></div><span class="piso__mult">×5,45</span></div>
+      <div class="piso piso--bloqueado" style="--n:4"><span class="piso__num">5</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 5, casilla 1, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 5, casilla 2, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 5, casilla 3, bloqueada"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 5, casilla 4, bloqueada"></button></div><span class="piso__mult">×4,08</span></div>
+      <div class="piso piso--actual" style="--n:4"><span class="piso__num">4</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" aria-label="Piso 4, casilla 1"></button><button class="casilla casilla--oculta is-focus" type="button" aria-label="Piso 4, casilla 2 (enfocada)"></button><button class="casilla casilla--oculta" type="button" aria-label="Piso 4, casilla 3"></button><button class="casilla casilla--oculta" type="button" aria-label="Piso 4, casilla 4"></button></div><span class="piso__mult">×3,06</span></div>
+      <div class="piso piso--superado" style="--n:4"><span class="piso__num">3</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 3, casilla 1, no elegida"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 3, casilla 2, no elegida"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 3, casilla 3, no elegida"></button><button class="casilla casilla--pelota is-nueva" type="button" disabled aria-label="Piso 3, tu elección: pelota"><img src="../ui-kit/icons/pelota.svg" alt=""></button></div><span class="piso__mult">×2,29</span></div>
+      <div class="piso piso--superado" style="--n:4"><span class="piso__num">2</span><div class="piso__casillas"><button class="casilla casilla--pelota" type="button" disabled aria-label="Piso 2, tu elección: pelota"><img src="../ui-kit/icons/pelota.svg" alt=""></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 2, casilla 2, no elegida"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 2, casilla 3, no elegida"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 2, casilla 4, no elegida"></button></div><span class="piso__mult">×1,72</span></div>
+      <div class="piso piso--superado" style="--n:4"><span class="piso__num">1</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 1, casilla 1, no elegida"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 1, casilla 2, no elegida"></button><button class="casilla casilla--pelota" type="button" disabled aria-label="Piso 1, tu elección: pelota"><img src="../ui-kit/icons/pelota.svg" alt=""></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Piso 1, casilla 4, no elegida"></button></div><span class="piso__mult">×1,29</span></div>
+    </div>
+  </section>
+
+  <!-- Acciones: en ronda activa solo Cobrar, a ancho completo -->
+  <section class="g-acciones acciones" aria-label="Acciones">
+    <button class="btn btn--cobrar is-latiendo" type="button">Cobrar<small>45 fichas · ×2,29</small></button>
+  </section>
+
+  <!-- Reglas y progreso del estadio -->
+  <section class="g-reglas panel reglas" aria-labelledby="t-reglas">
+    <h2 id="t-reglas" class="panel__titulo">Estadio La Cotufera</h2>
+    <div class="progreso-estadio" aria-label="Progreso del estadio">
+      <span class="torre-mini torre-mini--hecha"><img src="../ui-kit/icons/check.svg" alt="Superada">T1</span>
+      <span class="torre-mini torre-mini--hecha"><img src="../ui-kit/icons/check.svg" alt="Superada">T2</span>
+      <span class="torre-mini torre-mini--actual"><img src="../ui-kit/icons/palco.svg" alt="En juego">T3</span>
+      <span class="torre-mini"><img src="../ui-kit/icons/candado.svg" alt="Bloqueada">T4</span>
+      <span class="torre-mini torre-mini--jefe"><img src="../ui-kit/icons/trofeo.svg" alt="Torre jefe: La Torre de Chispita">Jefe</span>
+    </div>
+    <p class="texto-suave">Torre jefe: <strong class="texto-premio">La Torre de Chispita</strong></p>
+    <ul>
+      <li>Tramo <strong>Fácil</strong>: en cada piso hay 4 casillas y 1 ujier. Entrada: <strong>20 fichas</strong>.</li>
+      <li>Probabilidad de pasar un piso: <strong>75 %</strong> (fija y publicada).</li>
+      <li>1★ cobrando en el piso 2 (×1,72) · 2★ en el piso 4 (×3,06) · 3★ en el piso 6 (×5,45).</li>
+      <li>Cobras la entrada × el multiplicador, redondeado hacia abajo.</li>
+      <li>Si pisas un ujier, Gumersindo el ujier te pide el boleto ("¡Boleto, por favor!") y verás dónde estaban los ujieres.</li>
+    </ul>
+    <p class="hash">Ronda verificable (demo): 41be…07c3</p>
+  </section>
+</main>
+</body>
+</html>

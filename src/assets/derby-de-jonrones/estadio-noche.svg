@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Estadio de noche">
+<title>Estadio de noche</title>
+<rect x="4" y="6" width="56" height="52" rx="12" fill="#00082C" stroke="#020100" stroke-width="3"/>
+<path d="M12 18l14 26M52 18L38 44" stroke="#2954C6" stroke-width="6" stroke-opacity=".45" stroke-linecap="round"/>
+<rect x="8" y="12" width="12" height="7" rx="2" fill="#F5E525" stroke="#020100" stroke-width="2"/>
+<rect x="44" y="12" width="12" height="7" rx="2" fill="#F5E525" stroke="#020100" stroke-width="2"/>
+<path d="M14 19v13M50 19v13" stroke="#B9C6EE" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M7 38q25-11 50 0v14a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z" fill="#0E3B2C" stroke="#020100" stroke-width="2.6"/>
+<path d="M7 38q25-11 50 0" fill="none" stroke="#F5E525" stroke-width="2.5"/>
+<path d="M32 52L13 38M32 52l19-14" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<polygon points="32,48 35,51 32,54 29,51" fill="#FFFFFF" stroke="#020100" stroke-width="1.4"/>
+</svg>

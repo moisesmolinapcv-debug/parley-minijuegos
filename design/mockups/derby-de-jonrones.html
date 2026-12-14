@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Derby de Jonrones · Mini Juegos Parley (maqueta DEMO)</title>
+<link rel="icon" href="../ui-kit/assets/parley-iso.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Roboto:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="../ui-kit/tokens.css">
+<link rel="stylesheet" href="../ui-kit/components.css">
+<link rel="stylesheet" href="mockups.css">
+</head>
+<body class="fondo-estadio">
+<!-- Estado de ejemplo: nivel 9 (Doble A, entrada 40, ventana 100 ms, 5 outs), a mitad de ronda: 3 jonrones y 2 outs.
+     Secuencia: JONRÓN 398 · abanicada · elevado · JONRÓN 389 · JONRÓN 412 → 398 + 389 + 412 + 50 (jonrón seguido) = 1.249 pies.
+     Cifras según docs/balance/BALANCE.md (tabla de niveles del Derby y economía). -->
+
+<header class="hud">
+  <a class="btn btn--icono btn--fantasma" href="lobby.html" aria-label="Volver al lobby"><span aria-hidden="true" style="font-size:1.6em;line-height:1">‹</span></a>
+  <div class="hud__centro"><span class="hud__juego">Derby de Jonrones</span><span class="hud__nivel">Nivel 9 · Entrada 40</span></div>
+  <div class="hud__der">
+    <button class="btn btn--icono btn--fantasma" type="button" aria-label="Pausa"><span aria-hidden="true" style="font-family:var(--fuente-titulo);font-size:1.2em;letter-spacing:-2px">II</span></button>
+  </div>
+</header>
+
+<main class="contenedor derby">
+
+  <!-- Marcador -->
+  <section class="d-marcador panel marcador" aria-label="Marcador">
+    <span class="marcador__etq">Outs: 2 de 5</span>
+    <div class="outs__fila" aria-hidden="true">
+      <span class="out out--usado"></span><span class="out out--usado"></span>
+      <span class="out"></span><span class="out"></span><span class="out"></span>
+    </div>
+    <div class="marcador__dato marcador__hr"><b>3</b><span>HR</span></div>
+    <div class="marcador__dato marcador__pies"><b>1.249</b><span>pies</span></div>
+  </section>
+
+  <!-- Escena: vista del bateador -->
+  <section class="d-escena escena" aria-label="Vista del bateador: el lanzador en la lomita y la pelota en camino a la zona de strike">
+    <div class="escena__focos"></div>
+    <div class="escena__gradas"></div>
+    <div class="escena__muro" aria-hidden="true"><span>330</span><span>375</span><span>410</span><span>375</span><span>330</span></div>
+    <div class="escena__campo"></div>
+    <div class="escena__tierra"></div>
+    <div class="escena__lomita"></div>
+    <svg class="escena__lanzador" viewBox="0 0 100 140" aria-hidden="true">
+      <!-- lanzador ficticio en su windup; uniforme genérico (sin colores de equipos reales) -->
+      <g stroke-linecap="round" stroke-linejoin="round">
+        <path d="M48 84 L44 130" stroke="#020100" stroke-width="15"/><path d="M48 84 L44 130" stroke="#E2D8B8" stroke-width="10"/>
+        <path d="M54 82 L72 74 L68 100" stroke="#020100" stroke-width="15" fill="none"/><path d="M54 82 L72 74 L68 100" stroke="#E2D8B8" stroke-width="10" fill="none"/>
+        <path d="M40 132 h10" stroke="#020100" stroke-width="8"/>
+        <rect x="36" y="42" width="28" height="44" rx="10" fill="#F3EBD0" stroke="#020100" stroke-width="3"/>
+        <path d="M50 44 v40" stroke="#5E6B26" stroke-width="2.5"/>
+        <path d="M40 52 L30 64" stroke="#020100" stroke-width="12"/><path d="M40 52 L30 64" stroke="#F3EBD0" stroke-width="7"/>
+        <circle cx="28" cy="67" r="8" fill="#B5793A" stroke="#020100" stroke-width="3"/>
+        <path d="M60 50 L74 30" stroke="#020100" stroke-width="12"/><path d="M60 50 L74 30" stroke="#F3EBD0" stroke-width="7"/>
+        <circle cx="76" cy="27" r="4.5" fill="#FFFFFF" stroke="#020100" stroke-width="2.5"/>
+        <circle cx="50" cy="31" r="10" fill="#C98B5E" stroke="#020100" stroke-width="3"/>
+        <path d="M39.5 30 a10.5 10.5 0 0 1 21 0 h6 v3 h-27 z" fill="#5E6B26" stroke="#020100" stroke-width="2.5"/>
+      </g>
+    </svg>
+    <div class="escena__estela"></div>
+    <img class="escena__pelota" src="../ui-kit/icons/pelota.svg" alt="">
+    <div class="escena__zona" aria-hidden="true"></div>
+    <div class="escena__home"></div>
+    <img class="escena__bate" src="../ui-kit/icons/bate.svg" alt="">
+    <div class="escena__grito" role="status">
+      <span class="texto-logo texto-logo--amarillo">¡Se fue!</span>
+      <small>Último: ¡JONRÓN! 412 pies</small>
+    </div>
+    <div class="escena__velocidad">84 mph · Recta</div>
+  </section>
+
+  <!-- Batear -->
+  <section class="d-batear batear" aria-label="Batear">
+    <div class="timing" aria-label="Medidor de tiempo de swing">
+      <div class="timing__barra">
+        <span class="timing__temprano">Temprano</span>
+        <span class="timing__perfecto">¡Ya!</span>
+        <span class="timing__tarde">Tarde</span>
+        <span class="timing__marca" aria-hidden="true"></span>
+      </div>
+    </div>
+    <button class="btn btn--primario btn--bloque" type="button"><img class="icono" src="../ui-kit/icons/bate.svg" alt="">¡Batea!</button>
+    <p>Toca la pantalla o pulsa Espacio en el momento justo.</p>
+  </section>
+
+  <!-- Lanzador rival (universo oficial: Liga Estelar Parley) -->
+  <section class="d-lanzador panel" aria-labelledby="t-lanzador">
+    <h2 id="t-lanzador" class="panel__titulo">Lanzador rival</h2>
+    <div class="lanzador">
+      <div class="lanzador__foto">
+        <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="34" r="16" fill="#C98B5E" stroke="#020100" stroke-width="3"/><path d="M19 32a17 17 0 0 1 34 0h9v5H19z" fill="#5E6B26" stroke="#020100" stroke-width="3"/><path d="M10 72c2-14 12-20 26-20s24 6 26 20z" fill="#F3EBD0" stroke="#020100" stroke-width="3"/></svg>
+      </div>
+      <div>
+        <p class="lanzador__nombre">Fito "Cambur" Platanal</p>
+        <p class="texto-suave">Morrocoyes de Playa Serena</p>
+        <p class="lanzador__frase">«¿Verde o maduro? Adivina cuál te lanzo.»</p>
+        <div class="lanzador__datos">
+          <span class="etiqueta">82–86 mph</span>
+          <span class="etiqueta">Recta + Cambio</span>
+          <span class="etiqueta">Ventana 100 ms</span>
+        </div>
+        <div class="lanzador__datos" aria-label="Metas del nivel 9">
+          <span class="etiqueta"><img src="../ui-kit/icons/estrella.svg" alt="">1★ 3 HR</span>
+          <span class="etiqueta">2★ 5 HR</span>
+          <span class="etiqueta">3★ 6 HR · ¡Barrida!</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sobres sorpresa -->
+  <section class="d-sobres panel" aria-labelledby="t-sobres">
+    <h2 id="t-sobres" class="panel__titulo">Sobre sorpresa</h2>
+    <div class="sobre">
+      <img src="../ui-kit/icons/estrella.svg" alt="">
+      <div class="barra-xp">
+        <div class="barra-xp__fila"><span>Sobre al llegar a</span><strong>1.249 / 1.500 pies</strong></div>
+        <div class="barra-xp__pista" role="progressbar" aria-label="Progreso al umbral del sobre" aria-valuemin="0" aria-valuemax="1500" aria-valuenow="1249"><div class="barra-xp__relleno" style="--valor:83%"></div></div>
+      </div>
+    </div>
+    <p class="texto-suave" style="margin-top:var(--sp-3)">Trae fichas, XP o un cosmético, con probabilidades publicadas. <span class="etiqueta-demo">DEMO</span></p>
+    <p style="margin-top:var(--sp-3)">Premio por jonrones: <strong class="texto-premio">18 fichas</strong> <span class="texto-suave">(cada jonrón vale ×0,157 de la entrada; tope 60)</span></p>
+    <h3 class="panel__titulo" style="margin-top:var(--sp-4)">Tus turnos</h3>
+    <ol class="turnos">
+      <li class="turno turno--hr">¡Jonrón! 398 pies</li>
+      <li class="turno">Abanicada · out</li>
+      <li class="turno">Elevado · out</li>
+      <li class="turno turno--hr">¡Jonrón! 389 pies</li>
+      <li class="turno turno--hr">¡Jonrón! 412 pies · +50 seguido</li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>

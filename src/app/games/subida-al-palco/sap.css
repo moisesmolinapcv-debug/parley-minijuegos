@@ -1,0 +1,204 @@
+/* sap.css — Piezas propias de Subida al Palco (sobre ../shared/game-shell.css, que da HUD, globo, panel, modal y mapa). */
+
+/* ---------- Gradería ---------- */
+.sp-tablero { grid-area: tablero; position: relative; width: 100%; }
+.sp-marco {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: stretch;
+  padding: 8px; border-radius: var(--r-xl); border: var(--contorno) solid var(--negro-contorno);
+  background: linear-gradient(180deg, #071552, #020B36);
+  box-shadow: 0 0 0 3px var(--panel-borde), var(--glow-azul-fuerte), var(--sombra-panel);
+  height: clamp(220px, calc(100dvh - 470px), 560px);
+}
+.sp-marco.is-meta { box-shadow: 0 0 0 3px var(--parley-amarillo), var(--glow-amarillo), var(--sombra-panel); }
+.sp-torre { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: var(--r-md); min-height: 0; touch-action: pan-y; }
+.sp-torre:focus-visible { outline: none; box-shadow: var(--anillo-foco); }
+.sp-lista { display: grid; gap: 6px; padding-bottom: 4px; }
+.sp-palco { width: 100%; height: auto; max-height: 64px; object-fit: contain; }
+.sp-piso {
+  display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 4px;
+  padding: 4px; border-radius: var(--r-md); background: url("../../../assets/subida-al-palco/piso-tenue.svg") center / 100% 100% no-repeat;
+  opacity: 0.92;
+}
+.sp-piso.is-activo { background-image: url("../../../assets/subida-al-palco/piso-encendido.svg"); opacity: 1; }
+.sp-piso__num { display: grid; justify-items: center; align-content: center; gap: 0; font-family: var(--fuente-titulo); font-size: var(--fs-md); line-height: 1; }
+.sp-marca { width: 24px; height: 30px; }
+.sp-piso__puestos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.sp-puesto {
+  position: relative; aspect-ratio: 1; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 10px;
+  background: transparent center / 100% 100% no-repeat; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-media) var(--ease-pop);
+}
+.sp-puesto--tapado, .sp-puesto--futuro, .sp-puesto--pasado { background-image: url("../../../assets/subida-al-palco/puesto-tapado.svg"); }
+.sp-puesto--futuro, .sp-puesto--pasado { cursor: default; opacity: 0.7; }
+.sp-puesto--tapado:hover, .sp-puesto--tapado:focus-visible { background-image: url("../../../assets/subida-al-palco/puesto-activo.svg"); transform: translateY(-2px); }
+.sp-puesto:focus-visible { outline: none; box-shadow: var(--anillo-foco); z-index: 1; }
+.sp-puesto--tapado:active { transform: translateY(2px) scale(0.97); }
+.sp-puesto--elegido { background-image: url("../../../assets/subida-al-palco/puesto-libre-elegido.svg"); cursor: default; }
+.sp-puesto--libre-rev { background-image: url("../../../assets/subida-al-palco/puesto-libre-revelado.svg"); cursor: default; }
+.sp-puesto--ujier-rev { background-image: url("../../../assets/subida-al-palco/ujier-revelado.svg"); cursor: default; }
+.sp-puesto--ujier-bajo { background-image: url("../../../assets/subida-al-palco/ujier-bajo.svg"); cursor: default; animation: sp-ujier 320ms var(--ease-out) both; }
+.sp-puesto.is-nueva { animation: sp-sentar 220ms var(--ease-pop) both; }
+.sp-torre.is-revelado .sp-puesto--libre-rev, .sp-torre.is-revelado .sp-puesto--ujier-rev {
+  animation: sp-revelar var(--dur-media) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms);
+}
+/* El delay sigue el piso: abajo (piso 1) primero. */
+.sp-torre.is-revelado .sp-piso { animation-delay: 0ms; }
+.sp-piso.sp-rebote { animation: sp-rebote 260ms var(--ease-out) both; }
+.sp-marco.is-oscuro .sp-piso:not(.is-activo) { filter: brightness(0.55); transition: filter 220ms linear; }
+.sp-marco.sp-sacude { animation: sp-sacude 320ms var(--ease-out) both; }
+@keyframes sp-sentar { 0% { transform: scale(0.85, 1.12); } 60% { transform: scale(1.06, 0.94); } 100% { transform: none; } }
+@keyframes sp-ujier { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } 100% { transform: none; } }
+@keyframes sp-revelar { 0% { opacity: 0; transform: scale(0.85); } 100% { opacity: 1; transform: none; } }
+@keyframes sp-rebote { 0%, 100% { transform: none; } 40% { transform: translateY(-4px); } }
+@keyframes sp-sacude { 0%, 100% { translate: 0 0; } 20% { translate: -5px 0; } 40% { translate: 4px 0; } 60% { translate: -2px 0; } 80% { translate: 1px 0; } }
+
+/* ---------- Torre en miniatura (posición, bandera, estrellas y palco, sin cifras) ---------- */
+.sp-mini-caja { display: grid; }
+.sp-mini { display: grid; grid-template-rows: auto 1fr; gap: 4px; width: 44px; min-height: 0; }
+.sp-mini__palco { width: 44px; height: 20px; object-fit: contain; }
+.sp-mini ol { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: minmax(10px, 1fr); gap: 3px; min-height: 0; }
+.sp-mini__piso { display: grid; place-items: center; border-radius: 6px; border: 2px dashed #8FA2D9; background: transparent; min-height: 10px; }
+.sp-mini__piso img { height: 100%; max-height: 22px; width: auto; }
+.sp-mini__piso.is-hecho { background: #53CC55; border: 2px solid var(--negro-contorno); }
+.sp-mini__piso.is-activo { background: var(--parley-amarillo); border: 2px solid var(--blanco); }
+.sp-marco .sp-mini-caja { min-height: 0; overflow: hidden; }
+
+/* ---------- Datos y acciones en juego ---------- */
+.sp-altura { grid-template-columns: 1fr; }
+.sp-altura .zs-barra-estrella__texto { font-size: var(--fs-md); }
+.sp-juego .zs-datos.panel { gap: 6px; }
+
+/* ---------- Tarjeta de la torre ---------- */
+.sp-tarjeta__cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: var(--sp-3); align-items: stretch; }
+.sp-tarjeta__cuerpo .sp-mini-caja { max-height: 200px; }
+.sp-tarjeta__cuerpo .sp-mini ol { grid-auto-rows: 12px; }
+.sp-tarjeta__cuerpo .sp-mini { width: 56px; justify-self: end; }
+.sp-tarjeta__cuerpo .sp-mini__palco { width: 56px; }
+.sp-nuevo-tramo { padding: 6px 12px; border-radius: var(--r-md); border: 2px solid var(--parley-amarillo); background: var(--parley-azul-noche); }
+.sp-nuevo-tramo b { color: var(--parley-amarillo); }
+.sp-aviso-uno { padding: 4px 12px; border-radius: var(--r-md); background: var(--parley-azul-noche); font-weight: var(--fw-negrita); }
+.sp-jefe { display: flex; align-items: center; gap: var(--sp-2); font-weight: var(--fw-negrita); }
+.sp-tarjeta__cuerpo .zs-tarjeta__datos li img { flex: none; }
+
+/* ---------- Mapa ---------- */
+.sp-torres { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); list-style: none; margin: 0; padding: 0; }
+.sp-nodo-btn { flex-direction: column; gap: 0; line-height: 1; cursor: pointer; }
+.sp-nodo-btn { display: grid; place-items: center; align-content: center; }
+.sp-nodo-tramo { width: 24px; height: 24px; }
+.sp-nodo-btn span { font-size: var(--fs-md); }
+
+/* ---------- Resultados: la torre revelada cabe en su caja y el botón principal se ve sin desplazar ---------- */
+.sp-resultados { gap: var(--sp-2); }
+.sp-pancarta-res { width: min(100%, 220px); }
+.sp-resultados .zs-resultados__premio { padding: var(--sp-2) var(--sp-3); grid-template-columns: 72px 1fr; }
+.sp-resultados .zs-resultados__sello, .sp-resultados .zs-resultados__sello-vacio { width: 72px; height: 72px; }
+.sp-resultados__torre { display: grid; gap: 4px; }
+.sp-resultados__torre h2 { font-size: var(--fs-md); }
+.sp-marco--res { grid-template-columns: minmax(0, 1fr); height: 190px; }
+.sp-torre--res .sp-palco { max-height: 40px; }
+
+@media (max-width: 480px) and (max-height: 800px) {
+  .sp-resultados { gap: 4px; }
+  .sp-resultados .zs-resultados__sello, .sp-resultados .zs-resultados__sello-vacio { width: 60px; height: 60px; }
+  .sp-resultados .zs-resultados__premio { grid-template-columns: 60px 1fr; padding: 6px var(--sp-3); }
+  .sp-resultados .zs-globo { grid-template-columns: 48px 1fr; }
+  .sp-resultados .zs-globo__avatar { width: 48px; height: 48px; }
+  .sp-resultados .zs-globo__burbuja { padding: 3px 10px 4px; }
+  .sp-resultados .zs-globo__texto { font-size: var(--fs-md); }
+  .sp-pancarta-res { width: 150px; }
+  .sp-resultados .zs-resultados__cobro .grande { font-size: var(--fs-xl); }
+  .sp-resultados .zs-resultados__cobro p { font-size: var(--fs-min); }
+  .sp-marco--res { height: 92px; padding: 6px; }
+  .zs-juego--practica .sp-marco { height: clamp(170px, calc(100dvh - 535px), 560px); }
+  .sp-root .zs-juego .sp-marco { padding: 6px; }
+  .sp-juego .zs-aviso-practica { padding-block: 1px; line-height: 1.15; }
+  .sp-marco { height: clamp(200px, calc(100dvh - 500px), 560px); }
+}
+@media (min-width: 900px) {
+  .sp-tablero { width: min(100%, 520px); margin-inline: auto; }
+  .sp-marco { height: clamp(300px, calc(100dvh - 400px), 560px); }
+  .sp-marco--res { height: 280px; }
+}
+
+/* ---------- Reducir movimiento y destellos ---------- */
+.zs-sin-mov .sp-puesto.is-nueva, .zs-sin-mov .sp-puesto--ujier-bajo { animation: zs-fundido 120ms linear both; }
+.zs-sin-mov .sp-marco.sp-sacude, .zs-sin-mov .sp-piso.sp-rebote { animation: none; }
+.zs-sin-mov .sp-torre.is-revelado .sp-puesto { animation: none; }
+.zs-sin-mov .sp-puesto--tapado:hover, .zs-sin-mov .sp-puesto--tapado:focus-visible { transform: none; }
+.zs-sin-destellos .sp-marco.is-meta { box-shadow: 0 0 0 3px var(--parley-amarillo), var(--sombra-panel); }
+@media (prefers-reduced-motion: reduce) {
+  .sp-puesto.is-nueva, .sp-puesto--ujier-bajo { animation: zs-fundido 120ms linear both; }
+  .sp-marco.sp-sacude, .sp-piso.sp-rebote { animation: none; }
+  .sp-torre.is-revelado .sp-puesto { animation: none; }
+}
+
+/* ---------- Torre completa (Director, 2026-11-27): toda la torre a la vista, sin desplazarse ----------
+   El piso activo se ve grande (puestos de 52 px, ≥ 44 px táctiles); los demás pisos, que no se tocan,
+   se reparten la altura que queda en formato compacto. La miniatura lateral sobra: la torre ya se ve
+   entera, con su bandera, sus estrellas y el palco. */
+.sp-marco { grid-template-columns: minmax(0, 1fr); }
+.sp-marco .sp-mini-caja { display: none; }
+.sp-torre { overflow: hidden; touch-action: manipulation; }
+.sp-lista { display: flex; flex-direction: column; height: 100%; gap: 3px; padding-bottom: 0; }
+.sp-palco { flex: 0 0 auto; height: clamp(18px, 9%, 52px); max-height: none; }
+.sp-piso { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; padding: 2px 4px; }
+.sp-piso__puestos { grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.sp-piso__num { grid-auto-flow: column; gap: 2px; font-size: clamp(0.8rem, 2.4vh, var(--fs-md)); min-height: 0; overflow: hidden; }
+.sp-marca { width: auto; height: 100%; max-height: 26px; min-height: 0; }
+.sp-puesto { min-width: 0; min-height: 0; height: 100%; width: auto; max-height: 52px; aspect-ratio: 1; justify-self: center; align-self: center; }
+.sp-piso.is-activo { flex: 0 0 auto; padding: 4px; }
+.sp-piso.is-activo .sp-puesto { height: 52px; min-height: 44px; min-width: 44px; }
+.sp-piso.is-activo .sp-piso__num { font-size: var(--fs-md); }
+/* Alto del marco: ocupa lo que dejan la cabecera, los 2 datos y Cobrar. */
+.sp-marco { height: clamp(220px, calc(100dvh - 350px), 620px); }
+.zs-juego--practica .sp-marco { height: clamp(200px, calc(100dvh - 470px), 620px); }
+@media (max-width: 480px) and (max-height: 800px) {
+  .sp-marco { height: clamp(200px, calc(100dvh - 350px), 620px); }
+  .zs-juego--practica .sp-marco { height: clamp(190px, calc(100dvh - 465px), 620px); }
+}
+@media (min-width: 900px) {
+  .sp-marco { height: clamp(320px, calc(100dvh - 380px), 620px); }
+}
+
+/* Pancarta "¡Torre superada!": el texto escala con la cinta (antes se salía en la versión pequeña). */
+.sp-root .zs-pancarta { container-type: inline-size; }
+.sp-root .zs-pancarta__texto { font-size: clamp(1rem, 8.6cqi, 1.5rem); -webkit-text-stroke-width: clamp(2px, 1.5cqi, 5px); }
+
+/* Resultados: la torre revelada también se ve completa (compacta) y "Siguiente torre" queda a la vista. */
+.sp-marco--res { height: clamp(200px, calc(100dvh - 440px), 420px); padding: 6px; }
+.sp-torre--res .sp-palco { height: clamp(16px, 8%, 40px); max-height: none; }
+@media (max-width: 480px) and (max-height: 800px) {
+  .sp-marco--res { height: clamp(190px, calc(100dvh - 430px), 420px); padding: 6px; }
+}
+@media (min-width: 900px) {
+  .sp-marco--res { height: clamp(280px, calc(100dvh - 520px), 420px); }
+}
+/* En pantallas bajas, la frase del resultado va dentro de la tarjeta del premio y el globo se oculta:
+   así la torre revelada completa y "Siguiente torre" caben sin desplazarse. */
+.sp-frase { display: none; }
+@media (max-height: 800px) and (max-width: 899px) {
+  .sp-resultados > .zs-globo { display: none; }
+  .sp-frase { display: block; font-weight: var(--fw-negrita); line-height: 1.2; }
+  .sp-pancarta-res { width: 190px; }
+  .sp-marco--res { height: clamp(180px, calc(100dvh - 400px), 420px); }
+}
+@media (max-height: 800px) and (max-width: 899px) {
+  .sp-marco--res { height: clamp(170px, calc(100dvh - 430px), 420px); }
+}
+/* Pisos compactos: fondo liso y suave (la gradería estirada se veía rara a poca altura). */
+.sp-piso:not(.is-activo) { background: rgba(41, 84, 198, 0.16); border-radius: 8px; }
+.sp-torre--res .sp-lista { gap: 2px; }
+.sp-torre--res .sp-piso { padding: 1px 4px; }
+
+.sp-puesto { display: block; } /* también los <span> de la torre revelada */
+@media (max-height: 800px) and (max-width: 899px) {
+  /* "Cobró y superó": la pancarta y "X fichas" ya lo dicen; la frase queda solo para el lector de pantalla. */
+  .sp-res--cobro-superado .sp-frase { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* El título de la torre revelada va dentro del marco, en la fila del palco (el palco, a la derecha). */
+  .sp-resultados__torre { position: relative; }
+  .sp-resultados__torre h2 { position: absolute; z-index: 1; top: 9px; left: 14px; margin: 0; line-height: 1.1; }
+  .sp-torre--res .sp-palco { height: 22px; object-position: right center; padding-right: 6px; }
+}
+/* En la bandera, Cobrar (principal, amarillo) y Seguir subiendo van lado a lado: la torre gana una fila. */
+.sp-juego .sp-acciones--doble { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.sp-juego .sp-acciones--doble > .btn { min-height: 60px; width: 100%; line-height: 1.1; white-space: normal; }

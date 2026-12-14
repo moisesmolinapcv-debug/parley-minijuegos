@@ -1,0 +1,790 @@
+/* ddj.css — Estilos propios de Derby de Jonrones (complementa ../shared/game-shell.css y tokens.css).
+   Convenciones: prefijo .ddj-*, cero scroll vertical/horizontal en 360×740 y 375×667 durante la ronda,
+   contraste WCAG AA estricto (nunca #E22426 como texto sobre azul noche, nunca blanco sobre verde/amarillo),
+   objetivos táctiles ≥ 44 px (botón batear ≥ 56 px) y respeto total a reducir movimiento/destellos. */
+
+.ddj-root { overflow-x: clip; }
+
+/* ==========================================================================
+   1. VISTA DE JUEGO (cero scroll en 360×740 y 375×667)
+   Orden: aviso (práctica) → 2 datos → lienzo Canvas → botón batear → pie mínimo.
+   ========================================================================== */
+.ddj-juego {
+  grid-template-areas: "aviso" "datos" "tablero" "acciones" "pie";
+  gap: 6px;
+  width: min(100%, 600px);
+  padding: var(--sp-1) var(--sp-2) calc(var(--sp-2) + var(--safe-bottom));
+}
+.ddj-juego .zs-acciones {
+  position: static;
+  padding: 0;
+  background: none;
+}
+
+/* ---------- HUD de los 2 datos (D-35: outs + jonrones sobre meta) ---------- */
+.ddj-datos {
+  grid-area: datos;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 6px var(--sp-3);
+  border-radius: var(--r-md);
+  border: 2px solid var(--panel-borde);
+  background: var(--grad-panel);
+  box-shadow: var(--sombra-panel);
+  min-height: 44px;
+}
+.ddj-outs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ddj-outs__etq {
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+  color: var(--texto-suave);
+}
+.ddj-outs__lista {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ddj-out-bola {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: url("../../../assets/derby-de-jonrones/out-pelota.svg") center / 100% 100% no-repeat;
+  font-size: var(--fs-min);
+  line-height: 1;
+}
+.ddj-out-bola--fuera {
+  background-image: url("../../../assets/derby-de-jonrones/out-tachado.svg");
+  opacity: 0.92;
+}
+.ddj-meta-jr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-md);
+  color: var(--parley-amarillo);
+  white-space: nowrap;
+  text-align: right;
+}
+.ddj-meta-jr--ok {
+  color: var(--verde-texto);
+}
+
+/* ---------- Lienzo Canvas 2D y capas de evento ---------- */
+.ddj-campo {
+  grid-area: tablero;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.ddj-marco {
+  position: relative;
+  width: 100%;
+  height: clamp(190px, calc(100dvh - 355px), 480px);
+  border-radius: var(--r-xl);
+  border: var(--contorno) solid var(--negro-contorno);
+  background: var(--parley-azul-noche);
+  box-shadow: 0 0 0 3px var(--panel-borde), var(--glow-azul-fuerte), var(--sombra-panel);
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ddj-marco.is-meta {
+  box-shadow: 0 0 0 3px var(--parley-amarillo), var(--glow-amarillo), var(--sombra-panel);
+}
+.zs-juego--practica .ddj-marco {
+  height: clamp(148px, calc(100dvh - 490px), 360px);
+}
+.ddj-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+/* Llamada de evento flotante sobre el canvas (no desplaza el layout) */
+.ddj-evento {
+  position: absolute;
+  inset: 10px 10px auto 10px;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  pointer-events: none;
+  text-align: center;
+}
+.ddj-evento:empty { display: none; }
+.ddj-evento__titulo {
+  display: inline-block;
+  padding: 2px 14px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--negro-contorno);
+  background: rgba(0, 8, 44, 0.9);
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-xl);
+  line-height: 1.05;
+  color: var(--blanco);
+  animation: ddj-pop var(--dur-media) var(--ease-pop) both;
+}
+.ddj-evento__sub {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--negro-contorno);
+  background: var(--parley-azul-noche);
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-lg);
+  line-height: 1.1;
+  color: var(--parley-amarillo);
+}
+.ddj-evento--jonron .ddj-evento__titulo {
+  background: var(--parley-amarillo);
+  color: var(--parley-azul-noche);
+}
+.ddj-evento--hit .ddj-evento__titulo {
+  background: var(--parley-verde-cta);
+  color: var(--parley-azul-noche);
+}
+.ddj-evento--out .ddj-evento__titulo {
+  background: rgba(0, 8, 44, 0.92);
+  color: var(--rojo-texto);
+  border-color: var(--rojo-texto);
+}
+.ddj-evento--barrida .ddj-evento__titulo {
+  background: var(--parley-amarillo);
+  color: var(--parley-azul-noche);
+  box-shadow: var(--glow-amarillo);
+}
+@keyframes ddj-pop {
+  0% { transform: scale(0.7); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Indicador discreto de sobre ganado en esquina superior derecha del canvas (sin cifras, D-35) */
+.ddj-sobre-ganado {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--parley-amarillo);
+  background: rgba(0, 8, 44, 0.92);
+  color: var(--parley-amarillo);
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-min);
+  pointer-events: none;
+  animation: ddj-pop var(--dur-media) var(--ease-pop) both;
+}
+.ddj-sobre-ganado img { width: 24px; height: 24px; }
+
+/* ---------- Botón gigante de bateo (≥ 56 px) ---------- */
+.ddj-batear {
+  --btn-fondo: var(--grad-amarillo);
+  --btn-texto: var(--parley-azul-noche);
+  --btn-glow: var(--glow-amarillo);
+  width: 100%;
+  min-height: 60px;
+  border-radius: var(--r-lg);
+  font-size: var(--fs-xl);
+  letter-spacing: 0.03em;
+  touch-action: manipulation;
+}
+.ddj-batear--rojo {
+  --btn-fondo: var(--grad-rojo);
+  --btn-texto: var(--blanco);
+  --btn-glow: var(--glow-rojo);
+  text-shadow: 0 2px 0 rgba(2, 1, 0, 0.55);
+}
+.ddj-batear.is-swing {
+  transform: translateY(3px) scale(0.98);
+  box-shadow: var(--sombra-3d-press);
+}
+
+/* ---------- Pie mínimo: lanzador, último pitch, barra de timing (sin ms) y pausa ---------- */
+.ddj-pie {
+  grid-area: pie;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 4px var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--parley-azul-profundo);
+  border: 2px solid rgba(58, 99, 216, 0.5);
+  min-height: 46px;
+}
+.ddj-pie__info {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ddj-pie__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.ddj-lanzador-actual {
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+  color: var(--blanco);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ddj-ultimo-pitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+  color: var(--texto-suave);
+  white-space: nowrap;
+  flex: none;
+}
+.ddj-ultimo-pitch img { width: 22px; height: 22px; }
+
+/* Barra de timing del último toque (palabra + marca, sin cifras) */
+.ddj-timing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ddj-timing__pista {
+  position: relative;
+  height: 14px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--negro-contorno);
+  background: var(--parley-azul-noche);
+  overflow: hidden;
+}
+.ddj-timing__banda {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(58, 99, 216, 0.45);
+}
+.ddj-timing__dulce {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--parley-verde-cta);
+  border-inline: 2px solid var(--negro-contorno);
+}
+.ddj-timing__marca {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--parley-amarillo);
+  border: 1.5px solid var(--negro-contorno);
+  left: var(--ddj-marca, 50%);
+}
+.ddj-timing__palabra {
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+  color: var(--parley-amarillo);
+  white-space: nowrap;
+}
+.ddj-timing__palabra--perfecto { color: var(--verde-texto); }
+.ddj-timing__palabra--tarde,
+.ddj-timing__palabra--temprano { color: var(--parley-amarillo); }
+
+.ddj-pausa-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: var(--fs-min);
+  font-family: var(--fuente-texto);
+  font-weight: var(--fw-negrita);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ---------- Práctica guiada con Gumersindo ---------- */
+.ddj-practica-pasos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ddj-practica-paso {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--panel-borde);
+  background: var(--parley-azul-noche);
+  color: var(--texto-suave);
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+}
+.ddj-practica-paso--actual {
+  border-color: var(--parley-amarillo);
+  color: var(--parley-amarillo);
+}
+.ddj-practica-paso--ok {
+  border-color: var(--negro-contorno);
+  background: var(--parley-verde-cta);
+  color: var(--parley-azul-noche);
+}
+
+/* ==========================================================================
+   2. MAPA DE 30 LANZADORES EN 4 TRAMOS
+   ========================================================================== */
+.ddj-mapa {
+  width: min(100%, 980px);
+  margin-inline: auto;
+  padding: var(--sp-2) var(--sp-1) var(--sp-6);
+  display: grid;
+  gap: var(--sp-4);
+}
+.ddj-tramo.panel {
+  padding: var(--sp-3);
+  display: grid;
+  gap: var(--sp-3);
+}
+.ddj-tramo--novato { border-color: #4FA3FF; }
+.ddj-tramo--doble-a { border-color: var(--parley-verde-cta); }
+.ddj-tramo--triple-a { border-color: var(--parley-amarillo); }
+.ddj-tramo--grandes-ligas { border-color: var(--rojo-texto); }
+
+.ddj-tramo__insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--negro-contorno);
+  background: var(--parley-azul-noche);
+  color: var(--parley-amarillo);
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-min);
+  white-space: nowrap;
+}
+.ddj-tramo--novato .ddj-tramo__insignia { border-color: #4FA3FF; color: #9ED0FF; }
+.ddj-tramo--doble-a .ddj-tramo__insignia { border-color: var(--verde-texto); color: var(--verde-texto); }
+.ddj-tramo--triple-a .ddj-tramo__insignia { border-color: var(--parley-amarillo); color: var(--parley-amarillo); }
+.ddj-tramo--grandes-ligas .ddj-tramo__insignia { border-color: var(--rojo-texto); color: var(--rojo-texto); }
+
+.ddj-lanzadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--sp-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ddj-lanzador {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  width: 100%;
+  min-height: 112px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: var(--contorno) solid var(--negro-contorno);
+  background: var(--parley-azul-profundo);
+  box-shadow: 0 3px 0 var(--negro-contorno), inset 0 0 0 1px rgba(58, 99, 216, 0.55);
+  color: var(--blanco);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-media) var(--ease-pop), border-color var(--dur-rapida) linear;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .ddj-lanzador:not(.ddj-lanzador--cerrado):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 var(--negro-contorno), 0 0 0 2px var(--parley-amarillo);
+  }
+}
+.ddj-lanzador:focus-visible {
+  outline: none;
+  box-shadow: 0 3px 0 var(--negro-contorno), var(--anillo-foco);
+}
+.ddj-lanzador--actual {
+  background: linear-gradient(180deg, #16318C, var(--parley-azul-profundo));
+  box-shadow: 0 4px 0 var(--negro-contorno), var(--glow-amarillo);
+}
+.ddj-lanzador--superado {
+  box-shadow: 0 3px 0 var(--negro-contorno), inset 0 0 0 2px var(--verde-texto);
+}
+.ddj-lanzador--jefe {
+  border-color: var(--parley-amarillo);
+}
+.ddj-lanzador--cerrado {
+  background: var(--deshabilitado-fondo);
+  border-style: dashed;
+  border-color: #59628A;
+  color: var(--deshabilitado-texto);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.ddj-lanzador__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ddj-lanzador__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 50%;
+  border: 2px solid var(--negro-contorno);
+  background: var(--parley-azul-electrico);
+  color: var(--blanco);
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-min);
+}
+.ddj-lanzador--actual .ddj-lanzador__num {
+  background: var(--parley-amarillo);
+  color: var(--parley-azul-noche);
+}
+.ddj-lanzador--superado .ddj-lanzador__num {
+  background: var(--parley-verde-cta);
+  color: var(--parley-azul-noche);
+}
+.ddj-lanzador--cerrado .ddj-lanzador__num {
+  background: var(--parley-azul-noche);
+  color: var(--deshabilitado-texto);
+}
+.ddj-lanzador__apodo {
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-md);
+  line-height: 1.1;
+  color: var(--blanco);
+}
+.ddj-lanzador--cerrado .ddj-lanzador__apodo { color: var(--deshabilitado-texto); }
+.ddj-lanzador__equipo {
+  font-size: var(--fs-min);
+  color: var(--texto-suave);
+  line-height: 1.2;
+}
+.ddj-lanzador__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: auto;
+}
+.ddj-lanzador__estrellas {
+  display: inline-flex;
+  gap: 1px;
+}
+.ddj-lanzador__estrellas img { width: 18px; height: 18px; }
+.ddj-lanzador__estrellas .vacia { filter: grayscale(1) brightness(0.75); }
+.ddj-lanzador__record {
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+  color: var(--parley-amarillo);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   3. TARJETA DEL LANZADOR Y REPERTORIO
+   ========================================================================== */
+.ddj-tarjeta.panel {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+.ddj-tarjeta__cabecera {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: center;
+}
+.ddj-tarjeta__retrato {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: var(--contorno) solid var(--negro-contorno);
+  background: var(--grad-azul);
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-xl);
+  color: var(--blanco);
+  box-shadow: 0 3px 0 var(--negro-contorno);
+}
+.ddj-tarjeta__frase {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border-left: 4px solid var(--parley-amarillo);
+  background: var(--parley-azul-noche);
+  color: var(--blanco);
+  font-size: var(--fs-min);
+  font-style: italic;
+}
+.ddj-repertorio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ddj-pitch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--panel-borde);
+  background: var(--parley-azul-noche);
+  color: var(--blanco);
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+}
+.ddj-pitch-chip img { width: 22px; height: 22px; }
+.ddj-pitch-chip--recta { border-color: var(--blanco); }
+.ddj-pitch-chip--cambio { border-color: #7CC0FF; }
+.ddj-pitch-chip--curva { border-color: var(--parley-amarillo); }
+.ddj-pitch-chip--slider { border-color: var(--verde-texto); }
+.ddj-pitch-chip--splitter { border-color: var(--rojo-texto); }
+
+.ddj-nuevo-pitch {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 2px solid var(--parley-amarillo);
+  background: var(--parley-azul-noche);
+  color: var(--parley-amarillo);
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+}
+
+/* Insignias de equipos oficiales de la Liga Estelar Parley (tokens verificados WCAG AA) */
+.ddj-equipo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--negro-contorno);
+  font-size: var(--fs-min);
+  font-weight: var(--fw-negrita);
+  line-height: 1.25;
+}
+.ddj-equipo-badge--cocuyos { background: var(--equipo-cocuyos-1); color: var(--equipo-cocuyos-texto); }
+.ddj-equipo-badge--cachicamos { background: var(--equipo-cachicamos-1); color: var(--equipo-cachicamos-texto); }
+.ddj-equipo-badge--morrocoyes { background: var(--equipo-morrocoyes-1); color: var(--equipo-morrocoyes-texto); }
+.ddj-equipo-badge--guacamayas { background: var(--equipo-guacamayas-1); color: var(--equipo-guacamayas-texto); }
+.ddj-equipo-badge--toninas { background: var(--equipo-toninas-1); color: var(--equipo-toninas-texto); }
+.ddj-equipo-badge--baquiros { background: var(--equipo-baquiros-1); color: var(--equipo-baquiros-texto); }
+.ddj-equipo-badge--paraulatas { background: var(--equipo-paraulatas-1); color: var(--equipo-paraulatas-texto); }
+.ddj-equipo-badge--picures { background: var(--equipo-picures-1); color: var(--equipo-picures-texto); }
+
+/* ==========================================================================
+   4. SOBRES INSTANT-WIN DIRECTOS (sin ruleta ni carrusel, DG-05 / D-35)
+   ========================================================================== */
+.ddj-sobres {
+  display: grid;
+  gap: var(--sp-2);
+}
+.ddj-sobre {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  border: var(--contorno) solid var(--negro-contorno);
+  background: var(--grad-panel);
+  box-shadow: var(--sombra-panel);
+}
+.ddj-sobre--cerrado {
+  border-color: var(--parley-amarillo);
+  box-shadow: var(--sombra-panel), var(--glow-amarillo);
+}
+.ddj-sobre--abierto {
+  border-color: var(--parley-verde-cta);
+  background: linear-gradient(180deg, #0F2B5E, var(--parley-azul-profundo));
+  animation: ddj-pop var(--dur-media) var(--ease-pop) both;
+}
+.ddj-sobre__arte {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.ddj-sobre__contenido {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ddj-sobre__etq {
+  font-size: var(--fs-min);
+  color: var(--texto-suave);
+  font-weight: var(--fw-negrita);
+}
+.ddj-sobre__premio {
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-lg);
+  color: var(--parley-amarillo);
+  line-height: 1.1;
+}
+.ddj-sobre__accion {
+  grid-column: 1 / -1;
+}
+
+/* ==========================================================================
+   5. PANEL DESPLEGABLE "VER DETALLE" (ms, puntaje, racha, lista de lanzamientos)
+   ========================================================================== */
+.ddj-detalle {
+  display: grid;
+  gap: var(--sp-3);
+}
+.ddj-detalle__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.ddj-stat {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--parley-azul-noche);
+  border: 2px solid rgba(58, 99, 216, 0.45);
+}
+.ddj-stat__etq {
+  font-size: var(--fs-min);
+  color: var(--texto-suave);
+}
+.ddj-stat__val {
+  font-family: var(--fuente-titulo);
+  font-size: var(--fs-lg);
+  color: var(--parley-amarillo);
+  line-height: 1.1;
+}
+.ddj-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ddj-log__fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--parley-azul-noche);
+  font-size: var(--fs-min);
+}
+.ddj-log__num {
+  font-family: var(--fuente-titulo);
+  color: var(--texto-suave);
+  min-width: 24px;
+}
+.ddj-log__tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--blanco);
+}
+.ddj-log__tipo img { width: 20px; height: 20px; flex: none; }
+.ddj-log__ms {
+  font-weight: var(--fw-negrita);
+  white-space: nowrap;
+  text-align: right;
+}
+.ddj-log__ms--ok { color: var(--verde-texto); }
+.ddj-log__ms--temprano,
+.ddj-log__ms--tarde { color: var(--parley-amarillo); }
+.ddj-log__ms--out { color: var(--rojo-texto); }
+
+/* ==========================================================================
+   6. ADAPTACIONES RESPONSIVAS Y ACCESIBILIDAD
+   ========================================================================== */
+@media (max-width: 480px) and (max-height: 800px) {
+  .ddj-juego {
+    gap: 5px;
+    padding: 2px var(--sp-2) var(--safe-bottom);
+  }
+  .ddj-datos {
+    padding: 4px 10px;
+    min-height: 40px;
+  }
+  .ddj-out-bola { width: 22px; height: 22px; }
+  .ddj-marco { height: clamp(190px, calc(100dvh - 355px), 440px); }
+  .zs-juego--practica .ddj-marco { height: clamp(148px, calc(100dvh - 490px), 360px); }
+  .ddj-batear { min-height: 56px; font-size: var(--fs-lg); }
+  .ddj-pie { padding: 4px 8px; gap: 6px; }
+  .ddj-lanzadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 700px) {
+  .ddj-marco { height: clamp(210px, calc(100dvh - 470px), 440px); }
+  .zs-juego--practica .ddj-marco { height: clamp(170px, calc(100dvh - 540px), 380px); }
+  .ddj-detalle__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) {
+  .ddj-marco { height: clamp(210px, calc(100dvh - 525px), 420px); }
+  .zs-juego--practica .ddj-marco { height: clamp(170px, calc(100dvh - 590px), 360px); }
+  .ddj-batear { min-height: 64px; font-size: var(--fs-xl); }
+  .ddj-lanzadores { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* Reducir movimiento y destellos */
+@media (prefers-reduced-motion: reduce) {
+  .ddj-evento__titulo,
+  .ddj-sobre-ganado,
+  .ddj-sobre--abierto { animation: zs-fundido 120ms linear both; }
+  .ddj-lanzador { transition: none; }
+  .ddj-batear.is-swing { transform: none; }
+}
+html.reducir-movimiento .ddj-evento__titulo,
+html.reducir-movimiento .ddj-sobre-ganado,
+html.reducir-movimiento .ddj-sobre--abierto,
+.zs-sin-mov .ddj-evento__titulo,
+.zs-sin-mov .ddj-sobre-ganado,
+.zs-sin-mov .ddj-sobre--abierto {
+  animation: zs-fundido 120ms linear both;
+}
+.zs-sin-mov .ddj-lanzador,
+html.reducir-movimiento .ddj-lanzador { transition: none; }
+.zs-sin-mov .ddj-batear.is-swing,
+html.reducir-movimiento .ddj-batear.is-swing { transform: none; }
+
+.zs-sin-destellos .ddj-marco.is-meta,
+html.reducir-destellos .ddj-marco.is-meta {
+  box-shadow: 0 0 0 3px var(--parley-amarillo), var(--sombra-panel);
+}
+.zs-sin-destellos .ddj-sobre--cerrado,
+html.reducir-destellos .ddj-sobre--cerrado {
+  box-shadow: var(--sombra-panel);
+}

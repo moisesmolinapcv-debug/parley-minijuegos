@@ -1,0 +1,115 @@
+/* style.css — Prototipo EN GRIS: cajas, grises y fuente del sistema. El único color es el del verbo
+   central (Cobrar) y el anillo de foco. Sin arte, sin animaciones, sin audio. */
+
+:root {
+  --bg: #e6e6e6;
+  --panel: #ffffff;
+  --line: #9a9a9a;
+  --text: #161616;
+  --muted: #4a4a4a;
+  --hidden-cell: #c4c4c4;
+  --dark: #222222;
+  --verb: #1d5aa6; /* color del verbo central: Cobrar */
+  --focus: #e08a00;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: hidden; }
+body { min-width: 320px; }
+[hidden] { display: none !important; }
+
+button {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f4f4f4;
+  color: var(--text);
+  cursor: pointer;
+}
+button:disabled { color: #6a6a6a; background: #e0e0e0; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.top {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 4px 12px; padding: 8px 12px; background: #d2d2d2; border-bottom: 1px solid var(--line);
+}
+.top h1 { font-size: 18px; margin: 0; }
+.tag { font-size: 14px; font-weight: normal; color: var(--muted); }
+.balance { margin: 0; }
+
+.layout { display: grid; gap: 12px; padding: 12px; max-width: 1200px; margin: 0 auto; }
+main { min-width: 0; }
+@media (min-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 560px) 380px; justify-content: center; align-items: start; }
+}
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+
+/* --- Selector ------------------------------------------------------------------------------ */
+.card-title { margin: 0 0 4px; font-size: 18px; }
+.card-intro { margin: 0 0 8px; color: var(--muted); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tier { margin-top: 12px; }
+.tier h2 { font-size: 16px; margin: 0 0 6px; }
+.levels { display: flex; flex-wrap: wrap; gap: 6px; }
+.lvl { width: 52px; height: 52px; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.lvl[aria-pressed="true"] { background: var(--dark); color: #fff; border-color: var(--dark); }
+.lvl .stars { font-size: 12px; letter-spacing: 1px; }
+
+/* --- Ronda --------------------------------------------------------------------------------- */
+.round-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.round-head .mult { margin-left: auto; font-size: 24px; font-weight: 700; }
+.goal-line { margin: 4px 0 8px; color: var(--muted); }
+
+.board {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+  width: min(100%, 340px); margin: 0 auto;
+}
+.cell {
+  aspect-ratio: 1; min-height: 48px; padding: 0; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 800; line-height: 1;
+}
+.cell--hidden { background: var(--hidden-cell); border: 1px solid #8c8c8c; }
+.cell--ball { background: #ffffff; border: 2px solid var(--dark); color: var(--dark); }
+.cell--strike-hit { background: var(--dark); border: 2px solid var(--dark); color: #ffffff; }
+.cell--strike { background: #f4f4f4; border: 2px dashed var(--dark); color: var(--dark); }
+.cell--ball-unpicked { background: #dcdcdc; border: 1px solid #a0a0a0; color: #5c5c5c; font-weight: 400; }
+body[data-state="over"] .cell { cursor: default; }
+
+.next-prob { text-align: center; margin: 10px 0 0; min-height: 1.4em; }
+.status { text-align: center; margin: 4px 0 0; line-height: 1.4; min-height: 2.8em; color: var(--muted); } /* 2 líneas fijas: Cobrar y Revancha no se mueven */
+
+/* Espacio amplio entre la última fila y Cobrar (diseño: evita cobrar por un doble toque). */
+.actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 20px; }
+/* Cobrar y Revancha ocupan exactamente el mismo lugar (diseño aprobado). */
+.actions > .primary { width: min(100%, 340px); min-height: 52px; }
+.actions .secondary { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.primary { background: var(--dark); color: #fff; border-color: var(--dark); font-weight: 700; }
+#btn-cash { background: var(--verb); border-color: var(--verb); color: #fff; font-weight: 700; min-height: 52px; }
+#btn-cash:disabled { background: #e0e0e0; color: #5a5a5a; border-color: var(--line); font-weight: 400; }
+
+.results { margin-top: 12px; }
+.results h2 { font-size: 18px; margin: 0 0 4px; }
+.results p { margin: 4px 0; }
+.results .stars-big { font-size: 22px; letter-spacing: 2px; }
+
+/* --- HUD de depuración --------------------------------------------------------------------- */
+.side { min-width: 0; }
+#hud { background: #f8f8f8; border: 1px dashed var(--line); border-radius: 8px; padding: 0 12px 8px; font-size: 14px; }
+#hud summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 16px; }
+#hud table { border-collapse: collapse; width: 100%; }
+#hud th, #hud td { text-align: left; padding: 2px 4px; border-bottom: 1px solid #e0e0e0; vertical-align: top; overflow-wrap: anywhere; }
+#hud th { color: var(--muted); font-weight: normal; width: 46%; }
+#hud h3 { font-size: 14px; margin: 10px 0 4px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

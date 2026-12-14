@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Sobre sorpresa abierto">
+<title>Sobre sorpresa abierto</title>
+<path d="M8 26l24-18 24 18z" fill="#0D1F63" stroke="#020100" stroke-width="3" stroke-linejoin="round"/>
+<rect x="14" y="14" width="36" height="24" rx="4" fill="#F5E525" stroke="#020100" stroke-width="2.6"/>
+<polygon points="32,17.5 34,21.8 38.7,22.4 35.2,25.6 36.1,30.3 32,28 27.9,30.3 28.8,25.6 25.3,22.4 30,21.8" fill="#E22426" stroke="#020100" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M8 26h48v24a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z" fill="#2954C6" stroke="#020100" stroke-width="3" stroke-linejoin="round"/>
+<path d="M8 26l24 16 24-16" fill="none" stroke="#020100" stroke-width="3" stroke-linejoin="round"/>
+<path d="M18 10l-4-4M46 10l4-4M32 6V2" fill="none" stroke="#F5E525" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

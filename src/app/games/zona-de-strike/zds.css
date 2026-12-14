@@ -1,0 +1,98 @@
+/* zds.css — Estilos propios de Zona de Strike (tablero 5×5, casillas, mini tablero y pelotas de meta).
+   La carcasa común (HUD, globo, datos, acciones, resultados, modal y mapa) vive en ../shared/game-shell.css. */
+
+/* ---------- Pelotas de meta ---------- */
+.zs-meta__pelotas { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.zs-meta__pelotas img { width: 30px; height: 30px; }
+.zs-meta__pelotas .is-nueva img { animation: zs-llenar var(--dur-media) var(--ease-pop) both; }
+@keyframes zs-llenar { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
+
+/* ---------- Tablero 5×5 ---------- */
+.zs-tablero { grid-area: tablero; position: relative; width: min(100%, 400px); margin-inline: auto; }
+.zs-marco {
+  position: relative;
+  padding: 10px;
+  border-radius: var(--r-xl);
+  border: var(--contorno) solid var(--negro-contorno);
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(41, 84, 198, 0.35), transparent 70%), linear-gradient(180deg, #071552, #020B36);
+  box-shadow: 0 0 0 3px var(--panel-borde), var(--glow-azul-fuerte), var(--sombra-panel);
+}
+.zs-marco.is-meta { box-shadow: 0 0 0 3px var(--parley-amarillo), var(--glow-amarillo), var(--sombra-panel); }
+.zs-marco.is-oscuro .zs-casilla--tapada { filter: brightness(0.5) saturate(0.8); transition: filter 220ms linear; }
+.zs-marco.zs-sacude { animation: zs-sacude 320ms var(--ease-out) both; }
+@keyframes zs-sacude {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -5px 0; } 40% { translate: 4px 0; } 60% { translate: -2px 0; } 80% { translate: 1px 0; }
+}
+.zs-cuadricula { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.zs-fila { display: contents; }
+.zs-casilla {
+  position: relative; aspect-ratio: 1; min-width: 44px; padding: 0; border: 0;
+  border-radius: 11px;
+  background: transparent center / 100% 100% no-repeat;
+  cursor: pointer;
+  transition: transform var(--dur-media) var(--ease-pop), filter var(--dur-micro) linear;
+  -webkit-tap-highlight-color: transparent;
+}
+.zs-casilla[aria-disabled="true"] { cursor: default; }
+.zs-casilla[aria-disabled="true"]:hover { transform: none; }
+.zs-casilla--tapada { background-image: url("../../../assets/zona-de-strike/casilla-tapada.svg"); }
+.zs-casilla--tapada:hover, .zs-casilla--tapada:focus-visible, .zs-casilla--tapada.is-focus {
+  background-image: url("../../../assets/zona-de-strike/casilla-tapada-activa.svg");
+  transform: translateY(-2px);
+}
+.zs-casilla:focus-visible, .zs-casilla.is-focus { outline: none; box-shadow: var(--anillo-foco); z-index: 1; }
+.zs-casilla--tapada:active { transform: translateY(3px) scale(0.97); transition-duration: var(--dur-micro); }
+.zs-casilla[disabled] { cursor: default; }
+.zs-casilla--pelota { background-image: url("../../../assets/zona-de-strike/casilla-pelota.svg"); }
+.zs-casilla--ponche { background-image: url("../../../assets/zona-de-strike/casilla-ponche.svg"); animation: sacudir 320ms var(--ease-out) both; }
+.zs-casilla--pelota-rev { background-image: url("../../../assets/zona-de-strike/casilla-pelota-revelada.svg"); }
+.zs-casilla--ponche-rev { background-image: url("../../../assets/zona-de-strike/casilla-ponche-revelado.svg"); }
+.zs-casilla.is-nueva { animation: zs-voltear 260ms var(--ease-pop) both; }
+.zs-cuadricula.is-revelado .zs-casilla--pelota-rev, .zs-cuadricula.is-revelado .zs-casilla--ponche-rev { animation: zs-revelar var(--dur-media) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 12ms); }
+@keyframes zs-voltear { 0% { transform: scaleX(0.08) scaleY(1.08); } 55% { transform: scaleX(1.08) scaleY(0.94); } 100% { transform: none; } }
+@keyframes zs-revelar { 0% { opacity: 0; transform: scale(0.85); } 100% { opacity: 1; transform: none; } }
+
+.zs-tablero--chico { width: min(100%, 290px); margin-inline: auto; }
+.zs-tablero--chico .zs-marco { padding: 8px; }
+.zs-tablero--chico .zs-cuadricula { gap: 5px; }
+
+/* ---------- Mini tablero revelado (solo lectura en Resultados) ---------- */
+.zs-mini { display: grid; grid-template-columns: repeat(5, 34px); gap: 4px; padding: 8px; border-radius: var(--r-md); border: 2px solid var(--panel-borde); background: #020B36; }
+.zs-mini span { width: 34px; height: 34px; background: center / 100% 100% no-repeat; }
+.zs-mini .P { background-image: url("../../../assets/zona-de-strike/casilla-pelota.svg"); }
+.zs-mini .p { background-image: url("../../../assets/zona-de-strike/casilla-pelota-revelada.svg"); }
+.zs-mini .K { background-image: url("../../../assets/zona-de-strike/casilla-ponche.svg"); }
+.zs-mini .k { background-image: url("../../../assets/zona-de-strike/casilla-ponche-revelado.svg"); }
+
+/* ---------- Reducir movimiento / destellos (tablero) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .zs-casilla.is-nueva, .zs-casilla--ponche, .zs-meta__pelotas .is-nueva img { animation: zs-fundido 120ms linear both; }
+  .zs-casilla--tapada:hover, .zs-casilla--tapada.is-focus, .zs-casilla--tapada:focus-visible { transform: none; }
+}
+html.reducir-movimiento .zs-casilla.is-nueva, html.reducir-movimiento .zs-casilla--ponche { animation: zs-fundido 120ms linear both; }
+.zs-sin-mov .zs-casilla.is-nueva, .zs-sin-mov .zs-casilla--ponche, .zs-sin-mov .zs-meta__pelotas .is-nueva img { animation: zs-fundido 120ms linear both; }
+.zs-sin-mov .zs-marco.zs-sacude { animation: none; }
+.zs-sin-mov .zs-casilla--tapada:hover, .zs-sin-mov .zs-casilla--tapada:focus-visible { transform: none; }
+.zs-sin-mov .zs-cuadricula.is-revelado .zs-casilla { animation: none; }
+.zs-sin-destellos .zs-marco.is-meta { box-shadow: 0 0 0 3px var(--parley-amarillo), var(--sombra-panel); }
+
+/* ---------- Responsivo (tablero 5×5) ---------- */
+@media (max-width: 899px) and (max-height: 780px) {
+  .zs-tablero { width: min(100%, 290px); margin-inline: auto; }
+  .zs-tablero--chico { width: min(100%, 262px); }
+  .zs-juego--practica .zs-tablero { width: min(100%, 276px); }
+}
+@media (max-width: 480px) and (max-height: 800px) {
+  .zs-root .zs-juego .zs-tablero { width: min(100%, 260px); }
+  .zs-root .zs-juego .zs-marco { padding: 8px; }
+  .zs-root .zs-juego .zs-cuadricula { gap: 5px; }
+}
+@media (min-width: 900px) {
+  .zs-cuadricula { gap: 10px; }
+  .zs-marco { padding: 16px; }
+  .zs-tablero { width: min(100%, 420px); }
+  .zs-mini { grid-template-columns: repeat(5, 56px); gap: 6px; }
+  .zs-mini span { width: 56px; height: 56px; }
+  .zs-meta__pelotas img { width: 38px; height: 38px; }
+}

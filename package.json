@@ -1,0 +1,22 @@
+{
+  "name": "parley-minijuegos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/",
+    "sim": "node tools/sim/run-all.mjs",
+    "verify:assets": "node design/verificar-recursos.mjs",
+    "qa:plataforma": "node tools/qa/run.mjs",
+    "qa:zds": "node tools/qa/zona-de-strike.mjs",
+    "qa:sap": "node tools/qa/subida-al-palco.mjs",
+    "qa:derby": "node tools/qa/derby-de-jonrones.mjs",
+    "qa:fase6": "node tools/qa/fase6.mjs",
+    "qa:release": "node tools/qa/fase7-release.mjs"
+  },
+  "devDependencies": {
+    "vite": "8.3.8"
+  }
+}

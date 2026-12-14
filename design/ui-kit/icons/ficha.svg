@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Ficha Parley">
+<title>Ficha Parley</title>
+<circle cx="24" cy="24" r="21" fill="#E22426" stroke="#020100" stroke-width="3"/>
+<g fill="#FFFFFF" stroke="#020100" stroke-width="1"><rect x="21.6" y="3.8" width="4.8" height="6" rx="1" transform="rotate(0 24 24)"/><rect x="21.6" y="3.8" width="4.8" height="6" rx="1" transform="rotate(45 24 24)"/><rect x="21.6" y="3.8" width="4.8" height="6" rx="1" transform="rotate(90 24 24)"/><rect x="21.6" y="3.8" width="4.8" height="6" rx="1" transform="rotate(135 24 24)"/><rect x="21.6" y="3.8" width="4.8" height="6" rx="1" transform="rotate(180 24 24)"/><rect x="21.6" y="3.8" width="4.8" height="6" rx="1" transform="rotate(225 24 24)"/><rect x="21.6" y="3.8" width="4.8" height="6" rx="1" transform="rotate(270 24 24)"/><rect x="21.6" y="3.8" width="4.8" height="6" rx="1" transform="rotate(315 24 24)"/></g>
+<circle cx="24" cy="24" r="13" fill="#F5E525" stroke="#020100" stroke-width="2.4"/>
+<path fill-rule="evenodd" d="M19 15.5h7.2a6.3 6.3 0 0 1 0 12.6h-2.4v5.2H19zm4.8 4.1v4.4h2.1a2.2 2.2 0 0 0 0-4.4z" fill="#E22426" stroke="#020100" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>

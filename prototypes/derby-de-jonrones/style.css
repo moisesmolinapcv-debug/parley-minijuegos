@@ -1,0 +1,51 @@
+/* Prototipo en gris: formas simples, sin arte final. */
+:root { --bg:#161a24; --ink:#e8eaf0; --dim:#9aa1b2; --panel:#242a38; --ok:#53cc55; --warn:#f5e525; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+  font:16px/1.35 system-ui, "Segoe UI", Roboto, sans-serif; overflow:hidden; overscroll-behavior:none; }
+#app { position:fixed; inset:0; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+#scene { position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+#hud { position:absolute; left:0; right:0; top:0; padding:10px 14px; background:rgba(0,0,0,.35); pointer-events:none; min-height:48px; }
+#hud-round { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:18px; font-weight:700; }
+.outs { display:flex; align-items:center; gap:8px; }
+.outs-label { font-size:16px; color:var(--dim); font-weight:500; }
+#outs { display:inline-flex; gap:6px; font-size:22px; line-height:1; }
+#outs .on { color:#fff; } #outs .off { color:#5b6272; }
+#notice { font-size:16px; font-weight:600; text-align:center; color:var(--warn); }
+#hud[data-practice="1"] #hud-round { display:none; }
+
+#bubble { position:absolute; left:50%; transform:translateX(-50%); top:62px; width:min(92vw, 460px);
+  display:flex; gap:10px; align-items:center; background:var(--panel); border:2px solid #4a5268; border-radius:14px; padding:8px 12px; pointer-events:none; }
+#bubble img { flex:none; border-radius:50%; }
+#bubble p { margin:0; font-size:17px; font-weight:600; }
+
+#result { position:absolute; left:0; right:0; top:55%; text-align:center; pointer-events:none; }
+#result-word { font-size:clamp(34px, 9vw, 64px); font-weight:800; letter-spacing:.5px; text-shadow:0 2px 8px #000; min-height:1.1em; }
+#result-sub { font-size:24px; font-weight:700; text-shadow:0 2px 6px #000; min-height:1.2em; }
+#result[data-kind="jonron"] #result-word { color:var(--warn); }
+
+#timing { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(18px + env(safe-area-inset-bottom)); width:min(86vw, 440px); pointer-events:none; visibility:hidden; }
+#timing.on { visibility:visible; }
+#track { position:relative; height:20px; background:#3a4152; border-radius:10px; overflow:hidden; }
+#track .band { position:absolute; top:0; bottom:0; }
+#mark { position:absolute; top:-3px; bottom:-3px; width:5px; margin-left:-2px; background:#fff; border-radius:3px; box-shadow:0 0 0 2px #000; z-index:3; }
+#timing-word { text-align:center; font-size:22px; font-weight:800; margin-top:6px; text-shadow:0 2px 6px #000; }
+
+#debug { position:absolute; left:8px; bottom:8px; margin:0; padding:8px 10px; background:rgba(0,0,0,.78); color:#9fe29f;
+  font:16px/1.35 ui-monospace, Consolas, monospace; border-radius:8px; pointer-events:none; max-width:94vw; white-space:pre-wrap; z-index:9; }
+#chips[hidden], #debug[hidden], #overlay[hidden], #bubble[hidden], #notice[hidden], #secondary[hidden] { display:none; }
+
+#overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(8,10,16,.84); padding:16px; z-index:5; }
+.panel { width:min(100%, 420px); background:var(--panel); border:2px solid #4a5268; border-radius:16px; padding:20px; text-align:center; }
+.panel h1 { margin:0 0 8px; font-size:28px; }
+.panel p { margin:0 0 14px; font-size:17px; color:#d4d8e2; }
+#chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:16px; }
+.chip { min-height:44px; min-width:44px; padding:8px 14px; font:inherit; font-size:16px; font-weight:700; color:var(--ink); background:#323a4d; border:2px solid #4a5268; border-radius:10px; cursor:pointer; }
+.chip[aria-pressed="true"] { background:#2954c6; border-color:#8fb0ff; }
+#primary, #secondary { display:block; width:100%; min-height:52px; font:inherit; font-size:19px; font-weight:800; border-radius:12px; cursor:pointer; border:0; }
+#primary { background:var(--ok); color:#07210a; }
+#secondary { margin-top:10px; background:transparent; color:var(--ink); border:2px solid #6a7490; min-height:48px; font-size:17px; }
+button:focus-visible { outline:3px solid var(--warn); outline-offset:2px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }

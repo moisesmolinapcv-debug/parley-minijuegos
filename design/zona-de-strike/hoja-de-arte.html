@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zona de Strike · hoja de arte</title>
+<link rel="icon" href="../ui-kit/assets/parley-iso.png">
+<link rel="stylesheet" href="../ui-kit/tokens.css">
+<link rel="stylesheet" href="../ui-kit/components.css">
+<link rel="stylesheet" href="zona-de-strike.css">
+<style>
+  .hoja { width: min(100% - 2rem, 1060px); margin: 0 auto; padding: 1.5rem 0 3rem; display: grid; gap: 1.25rem; }
+  .hoja h1 { font-size: var(--fs-2xl); }
+  .grupo { display: grid; gap: .75rem; }
+  .grupo h2 { font-size: var(--fs-lg); }
+  .fila { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+  figure { margin: 0; display: grid; justify-items: center; gap: .4rem; padding: .75rem; border-radius: var(--r-md); background: #071552; border: 2px solid rgba(58,99,216,.5); }
+  figcaption { font-size: var(--fs-min); color: var(--texto-suave); text-align: center; }
+  .c64 { width: 64px; height: 64px; } .c128 { width: 128px; height: 128px; } .c40 { width: 40px; height: 40px; } .c96 { width: 96px; height: 96px; } .c24 { width: 24px; height: 24px; }
+  .fondo { width: 100%; max-width: 600px; aspect-ratio: 3 / 2; border-radius: var(--r-md); border: 2px solid var(--panel-borde); }
+  .claro { background: #2954C6; }
+</style>
+</head>
+<body class="zs">
+<main class="hoja">
+  <h1 class="texto-logo">Zona de Strike · arte</h1>
+  <section class="grupo panel"><h2>Casillas (64 × 64, se escalan a 44–96 px)</h2>
+    <div class="fila">
+      <figure><img class="c64" src="arte/casilla-tapada.svg" alt=""><img class="c128" src="arte/casilla-tapada.svg" alt=""><figcaption>casilla-tapada.svg</figcaption></figure>
+      <figure><img class="c64" src="arte/casilla-tapada-activa.svg" alt=""><img class="c128" src="arte/casilla-tapada-activa.svg" alt=""><figcaption>casilla-tapada-activa.svg<br>(hover y foco)</figcaption></figure>
+      <figure><img class="c64" src="arte/casilla-pelota.svg" alt=""><img class="c128" src="arte/casilla-pelota.svg" alt=""><figcaption>casilla-pelota.svg</figcaption></figure>
+      <figure><img class="c64" src="arte/casilla-ponche.svg" alt=""><img class="c128" src="arte/casilla-ponche.svg" alt=""><figcaption>casilla-ponche.svg</figcaption></figure>
+      <figure><img class="c64" src="arte/casilla-pelota-revelada.svg" alt=""><img class="c128" src="arte/casilla-pelota-revelada.svg" alt=""><figcaption>casilla-pelota-revelada.svg</figcaption></figure>
+      <figure><img class="c64" src="arte/casilla-ponche-revelado.svg" alt=""><img class="c128" src="arte/casilla-ponche-revelado.svg" alt=""><figcaption>casilla-ponche-revelado.svg</figcaption></figure>
+    </div>
+  </section>
+  <section class="grupo panel"><h2>Gumersindo, el acomodador (120 × 120; en el globo, 68 px)</h2>
+    <div class="fila">
+      <figure><img class="c128" src="arte/gumersindo-neutral.svg" alt=""><img class="c64" src="arte/gumersindo-neutral.svg" alt=""><figcaption>gumersindo-neutral.svg</figcaption></figure>
+      <figure><img class="c128" src="arte/gumersindo-contento.svg" alt=""><img class="c64" src="arte/gumersindo-contento.svg" alt=""><figcaption>gumersindo-contento.svg</figcaption></figure>
+      <figure><img class="c128" src="arte/gumersindo-ay.svg" alt=""><img class="c64" src="arte/gumersindo-ay.svg" alt=""><figcaption>gumersindo-ay.svg</figcaption></figure>
+    </div>
+  </section>
+  <section class="grupo panel"><h2>Barra de meta, sellos, ficha y pancarta</h2>
+    <div class="fila">
+      <figure><div class="fila"><img class="c40" src="arte/meta-pelota-vacia.svg" alt=""><img class="c40" src="arte/meta-pelota-llena.svg" alt=""></div><figcaption>meta-pelota-vacia / -llena.svg</figcaption></figure>
+      <figure><img class="c96" src="arte/sello-estrella-1.svg" alt=""><figcaption>sello-estrella-1.svg</figcaption></figure>
+      <figure><img class="c96" src="arte/sello-estrella-2.svg" alt=""><figcaption>sello-estrella-2.svg</figcaption></figure>
+      <figure><img class="c96" src="arte/sello-estrella-3.svg" alt=""><figcaption>sello-estrella-3.svg</figcaption></figure>
+      <figure><div class="fila"><img class="c24" src="arte/ficha-particula.svg" alt=""><img class="c40" src="arte/ficha-particula.svg" alt=""></div><figcaption>ficha-particula.svg</figcaption></figure>
+      <figure><div class="zs-pancarta"><img src="arte/pancarta-nivel-superado.svg" alt=""><p class="zs-pancarta__texto">¡Nivel superado!</p></div><figcaption>pancarta-nivel-superado.svg + texto HTML</figcaption></figure>
+    </div>
+  </section>
+  <section class="grupo panel"><h2>Fondo: diamante de noche (1200 × 800, background-size: cover, anclado abajo)</h2>
+    <img class="fondo" src="arte/fondo-diamante.svg" alt="">
+  </section>
+</main>
+</body>
+</html>

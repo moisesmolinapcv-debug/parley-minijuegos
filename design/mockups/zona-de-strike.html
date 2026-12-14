@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zona de Strike · Mini Juegos Parley (maqueta DEMO)</title>
+<link rel="icon" href="../ui-kit/assets/parley-iso.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Roboto:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="../ui-kit/tokens.css">
+<link rel="stylesheet" href="../ui-kit/components.css">
+<link rel="stylesheet" href="mockups.css">
+</head>
+<body class="fondo-estadio">
+<!-- Estado de ejemplo: nivel 8 (Doble A, 3 ponches, entrada 40), a mitad de ronda con 6 pelotas destapadas.
+     Cifras según docs/balance/BALANCE.md (tabla de niveles de Zona de Strike y economía). -->
+
+<header class="hud">
+  <a class="btn btn--icono btn--fantasma" href="lobby.html" aria-label="Volver al lobby"><span aria-hidden="true" style="font-size:1.6em;line-height:1">‹</span></a>
+  <div class="hud__centro"><span class="hud__juego">Zona de Strike</span><span class="hud__nivel">Entrada pagada: 40</span></div>
+  <div class="hud__der">
+    <span class="chip-fichas" aria-label="2.410 Fichas Parley"><img class="icono" src="../ui-kit/icons/ficha.svg" alt="">2.410</span>
+  </div>
+</header>
+
+<main class="contenedor juego">
+
+  <!-- Selector de nivel -->
+  <section class="g-selector panel selector-compacto" aria-label="Nivel">
+    <div class="selector-nivel">
+      <button class="btn btn--icono btn--fantasma selector-nivel__flecha" type="button" aria-label="Nivel anterior">‹</button>
+      <div class="selector-nivel__info">
+        <div class="selector-nivel__nivel">Nivel 8 <span class="estrellas" aria-label="0 de 3 estrellas" style="vertical-align:middle"><img class="vacia" src="../ui-kit/icons/estrella.svg" alt=""><img class="vacia" src="../ui-kit/icons/estrella.svg" alt=""><img class="vacia" src="../ui-kit/icons/estrella.svg" alt=""></span></div>
+        <div class="selector-nivel__tramo">Doble A · 3 ponches · Meta ×1,67</div>
+      </div>
+      <button class="btn btn--icono btn--fantasma selector-nivel__flecha" type="button" aria-label="Nivel siguiente (bloqueado)" disabled><img class="icono" src="../ui-kit/icons/candado.svg" alt=""></button>
+    </div>
+  </section>
+
+  <!-- Multiplicador -->
+  <section class="g-multi panel multiplicador" aria-live="polite" aria-label="Multiplicador actual">
+    <span class="multiplicador__valor texto-logo texto-logo--amarillo">×2,30</span>
+    <span class="multiplicador__sub">Siguiente: <strong>×2,73</strong> (2★) · Prob. 84,2 % (16/19)</span>
+    <span class="meta-ok"><img src="../ui-kit/icons/check.svg" alt="">Meta ×1,67 superada</span>
+  </section>
+
+  <!-- Tablero -->
+  <section class="g-tablero" aria-label="Tablero de 5 por 5">
+    <div class="contadores" style="margin-bottom:var(--sp-3)">
+      <span class="etiqueta"><img src="../ui-kit/icons/pelota.svg" alt="">6 pelotas</span>
+      <span class="etiqueta"><img src="../ui-kit/icons/ponche.svg" alt="">3 ponches</span>
+    </div>
+    <div class="marco-zona">
+      <div class="cuadricula" role="grid" aria-label="Zona de strike">
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 1, columna 1, oculta"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 1, columna 2, oculta"></button>
+        <button class="casilla casilla--pelota" type="button" disabled aria-label="Fila 1, columna 3, pelota"><img src="../ui-kit/icons/pelota.svg" alt=""></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 1, columna 4, oculta"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 1, columna 5, oculta"></button>
+
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 2, columna 1, oculta"></button>
+        <button class="casilla casilla--pelota" type="button" disabled aria-label="Fila 2, columna 2, pelota"><img src="../ui-kit/icons/pelota.svg" alt=""></button>
+        <button class="casilla casilla--pelota" type="button" disabled aria-label="Fila 2, columna 3, pelota"><img src="../ui-kit/icons/pelota.svg" alt=""></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 2, columna 4, oculta"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 2, columna 5, oculta"></button>
+
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 3, columna 1, oculta"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 3, columna 2, oculta"></button>
+        <button class="casilla casilla--pelota" type="button" disabled aria-label="Fila 3, columna 3, pelota"><img src="../ui-kit/icons/pelota.svg" alt=""></button>
+        <button class="casilla casilla--oculta is-focus" type="button" aria-label="Fila 3, columna 4, oculta (enfocada)"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 3, columna 5, oculta"></button>
+
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 4, columna 1, oculta"></button>
+        <button class="casilla casilla--pelota" type="button" disabled aria-label="Fila 4, columna 2, pelota"><img src="../ui-kit/icons/pelota.svg" alt=""></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 4, columna 3, oculta"></button>
+        <button class="casilla casilla--pelota is-nueva" type="button" disabled aria-label="Fila 4, columna 4, pelota nueva"><img src="../ui-kit/icons/pelota.svg" alt=""></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 4, columna 5, oculta"></button>
+
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 5, columna 1, oculta"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 5, columna 2, oculta"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 5, columna 3, oculta"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 5, columna 4, oculta"></button>
+        <button class="casilla casilla--oculta" type="button" aria-label="Fila 5, columna 5, oculta"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Acciones: en ronda activa solo Cobrar, a ancho completo -->
+  <section class="g-acciones acciones" aria-label="Acciones">
+    <button class="btn btn--cobrar is-latiendo" type="button">Cobrar<small>92 fichas · ×2,30</small></button>
+  </section>
+
+  <!-- Reglas visibles (juego limpio) -->
+  <section class="g-reglas panel reglas" aria-labelledby="t-reglas">
+    <h2 id="t-reglas" class="panel__titulo">Reglas del nivel 8</h2>
+    <ul>
+      <li>25 casillas: <strong>22 pelotas</strong> y <strong>3 ponches</strong>. Entrada: <strong>40 fichas</strong>.</li>
+      <li>1★ al cobrar con ×1,67 · 2★ con ×2,73 · 3★ con ×6,12 (el triple de la meta).</li>
+      <li>Cobras la entrada × el multiplicador, redondeado hacia abajo.</li>
+      <li>Probabilidades fijas y publicadas. Al final verás dónde estaban los ponches.</li>
+    </ul>
+    <table class="tabla-mult">
+      <caption class="sr-only">Multiplicador y cobro por pelotas destapadas</caption>
+      <thead><tr><th scope="col">Pelotas</th><th scope="col">Mult.</th><th scope="col">Cobras</th></tr></thead>
+      <tbody>
+        <tr><td>4 (1★)</td><td>×1,67</td><td>67</td></tr>
+        <tr><td>5</td><td>×1,95</td><td>78</td></tr>
+        <tr class="actual"><td>6 (ahora)</td><td>×2,30</td><td>92</td></tr>
+        <tr><td>7 (2★)</td><td>×2,73</td><td>109</td></tr>
+        <tr><td>8</td><td>×3,28</td><td>131</td></tr>
+        <tr><td>11 (3★)</td><td>×6,12</td><td>245</td></tr>
+      </tbody>
+    </table>
+    <p class="hash">Ronda verificable (demo): 9f2c…a71e</p>
+  </section>
+</main>
+</body>
+</html>

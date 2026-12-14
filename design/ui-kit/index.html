@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UI Kit · Mini Juegos con Grandes Premios · Parley (DEMO)</title>
+<link rel="icon" href="assets/parley-iso.png">
+<!-- Fase 1: fuentes desde Google Fonts SOLO en páginas de diseño. Fase 2: alojadas en el micrositio. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Roboto:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+  /* Maquetación de la vitrina (no forma parte del kit) */
+  .vitrina { width: min(100% - 2rem, 1280px); margin-inline: auto; padding-block: var(--sp-7) var(--sp-8); display: grid; gap: var(--sp-7); }
+  .cabecera { display: grid; gap: var(--sp-4); justify-items: center; text-align: center; }
+  .cabecera__logo { width: min(80vw, 420px); height: auto; filter: drop-shadow(0 10px 24px rgba(0,0,0,.6)); }
+  .cabecera h1 { font-size: var(--fs-2xl); }
+  .seccion { display: grid; gap: var(--sp-4); }
+  .seccion > h2 { font-size: var(--fs-xl); display: flex; align-items: center; gap: var(--sp-2); }
+  .seccion > h2 img { width: 1.3em; height: 1.3em; }
+  .seccion > p { color: var(--texto-suave); max-width: 70ch; }
+  .rejilla { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+  .rejilla--estrecha { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+  .muestra { display: grid; gap: var(--sp-2); align-content: start; }
+  .muestra__rotulo { font-size: var(--fs-min); color: var(--texto-suave); }
+  .muestra__rotulo code { color: var(--blanco); font-size: 1em; }
+  .fila { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: center; }
+
+  /* Paleta */
+  .color { border-radius: var(--r-md); overflow: hidden; border: 2px solid rgba(255,255,255,.15); background: var(--parley-azul-profundo); }
+  .color__chip { height: 96px; display: flex; align-items: center; justify-content: space-around; font-family: var(--fuente-titulo); font-size: var(--fs-lg); }
+  .color__datos { padding: var(--sp-3); display: grid; gap: 4px; font-size: var(--fs-min); }
+  .color__datos code { font-size: 1em; color: var(--blanco); }
+  .color__datos .uso { color: var(--texto-suave); }
+  .contraste { display: grid; gap: 2px; margin-top: 4px; }
+  .contraste span { display: flex; justify-content: space-between; gap: var(--sp-2); }
+  .ok { color: var(--verde-texto); font-weight: 700; }
+  .grande { color: var(--parley-amarillo); font-weight: 700; }
+  .no { color: var(--rojo-texto); font-weight: 700; }
+
+  /* Tipografía */
+  .tipo { display: grid; gap: var(--sp-3); }
+  .tipo__fila { display: grid; grid-template-columns: 9rem 1fr; gap: var(--sp-3); align-items: baseline; border-bottom: 1px solid rgba(58,99,216,.35); padding-bottom: var(--sp-2); }
+  .tipo__fila code { color: var(--texto-suave); font-size: var(--fs-min); }
+
+  /* Matriz de estados */
+  .estados { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); align-items: end; }
+
+  /* Casillas sueltas */
+  .casillas-demo { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .casillas-demo .casilla { width: 84px; }
+
+  /* Modal contenido en la vitrina */
+  .demo-modal { position: relative; min-height: 480px; border-radius: var(--r-lg); overflow: hidden; border: 2px dashed rgba(58,99,216,.6); }
+  .demo-modal .modal-fondo { position: absolute; }
+
+  .iconos { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .icono-demo { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: rgba(13,31,99,.55); border: 2px solid rgba(58,99,216,.4); text-align: center; font-size: var(--fs-min); }
+  .icono-demo img { width: 56px; height: 56px; }
+  .icono-demo--rojo { background: var(--parley-rojo); }
+
+  .ajustes-demo { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: var(--sp-4); justify-content: center; padding: var(--sp-2) var(--sp-4); background: rgba(0,8,44,.94); border-bottom: 2px solid rgba(58,99,216,.6); }
+  .ajustes-demo .interruptor { gap: var(--sp-2); }
+  .nota { font-size: var(--fs-min); color: var(--texto-suave); }
+</style>
+</head>
+<body class="fondo-estadio">
+
+<div class="ajustes-demo" role="region" aria-label="Ajustes de accesibilidad de la vitrina">
+  <label class="interruptor"><span>Reducir movimiento</span><input type="checkbox" id="t-mov"></label>
+  <label class="interruptor"><span>Reducir destellos</span><input type="checkbox" id="t-des"></label>
+  <button class="btn btn--fantasma" type="button" id="replay">Repetir animaciones</button>
+</div>
+
+<main class="vitrina">
+  <header class="cabecera">
+    <img class="cabecera__logo" src="assets/parley-logo.png" alt="Parley.com.ve" width="914" height="287">
+    <h1 class="texto-logo">Mini Juegos con Grandes Premios</h1>
+    <p class="texto-suave">UI Kit v0.1 · Arte y Marca · Estilo "estadio de noche" · <span class="etiqueta-demo">DATOS DEMO</span></p>
+  </header>
+
+  <!-- MARCA -->
+  <section class="seccion" aria-labelledby="s-marca">
+    <h2 id="s-marca">Marca</h2>
+    <div class="rejilla">
+      <div class="panel muestra">
+        <img src="assets/parley-logo.png" alt="Logotipo Parley.com.ve recortado" width="914" height="287">
+        <p class="muestra__rotulo"><code>assets/parley-logo.png</code> · 914×287, recortado al contenido + 12 px. Derivado de <code>LOGOS/PARLEY LOGO.png</code> (original intacto).</p>
+      </div>
+      <div class="panel muestra">
+        <img src="assets/parley-iso.png" alt="Isotipo P de Parley" width="160" height="160" style="width:160px;border-radius:24px;border:3px solid #020100">
+        <p class="muestra__rotulo"><code>assets/parley-iso.png</code> · 512×512, copia del isotipo. Uso: favicon, avatar por defecto, ícono de app.</p>
+      </div>
+      <div class="panel muestra">
+        <p class="texto-logo" style="font-size:var(--fs-3xl)">¡Épale!</p>
+        <p class="texto-logo texto-logo--amarillo" style="font-size:var(--fs-2xl)">¡JONRÓN!</p>
+        <p class="texto-logo texto-logo--blanco" style="font-size:var(--fs-xl)">Revancha</p>
+        <p class="muestra__rotulo"><code>.texto-logo</code> (rojo / contorno blanco + negro), <code>--amarillo</code>, <code>--blanco</code>. Solo títulos ≥ 28 px.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PALETA -->
+  <section class="seccion" aria-labelledby="s-paleta">
+    <h2 id="s-paleta">Paleta oficial (exacta) + derivados</h2>
+    <p>Contraste WCAG calculado en vivo con la fórmula de luminancia relativa. <span class="ok">AA</span> ≥ 4,5:1 · <span class="grande">AA grande</span> ≥ 3:1 (solo texto ≥ 24 px o ≥ 18,7 px en negrita) · <span class="no">No apto</span> &lt; 3:1. La tabla completa por uso está en <code>CONTRASTE.md</code>.</p>
+    <div class="rejilla rejilla--estrecha" id="paleta">
+      <div class="color" data-hex="#E22426" data-token="--parley-rojo" data-uso="Acción primaria, logo"></div>
+      <div class="color" data-hex="#970A0B" data-token="--parley-rojo-sombra" data-uso="Degradado y pressed"></div>
+      <div class="color" data-hex="#F5E525" data-token="--parley-amarillo" data-uso="Premios, multiplicadores"></div>
+      <div class="color" data-hex="#00082C" data-token="--parley-azul-noche" data-uso="Fondo base"></div>
+      <div class="color" data-hex="#010A30" data-token="--parley-azul-profundo" data-uso="Tarjetas y paneles"></div>
+      <div class="color" data-hex="#2954C6" data-token="--parley-azul-electrico" data-uso="Glow, focos, secundario"></div>
+      <div class="color" data-hex="#2C5CA2" data-token="--parley-azul-web" data-uso="Navegación"></div>
+      <div class="color" data-hex="#244093" data-token="--parley-azul-header" data-uso="Degradado header"></div>
+      <div class="color" data-hex="#53CC55" data-token="--parley-verde-cta" data-uso="CTA de conversión"></div>
+      <div class="color" data-hex="#FFFFFF" data-token="--blanco" data-uso="Texto, contorno"></div>
+      <div class="color" data-hex="#020100" data-token="--negro-contorno" data-uso="Contorno grueso"></div>
+      <div class="color" data-hex="#0D1F63" data-token="--panel-alto [DERIVADO]" data-uso="Panel elevado"></div>
+      <div class="color" data-hex="#B9C6EE" data-token="--texto-suave [DERIVADO]" data-uso="Texto secundario"></div>
+      <div class="color" data-hex="#FF6B6D" data-token="--rojo-texto [DERIVADO]" data-uso="Rojo como texto en fondo oscuro"></div>
+      <div class="color" data-hex="#6FE071" data-token="--verde-texto [DERIVADO]" data-uso="Verde como texto"></div>
+    </div>
+  </section>
+
+  <!-- TIPOGRAFÍA -->
+  <section class="seccion" aria-labelledby="s-tipo">
+    <h2 id="s-tipo">Tipografía</h2>
+    <p>Títulos en <strong>Lilita One</strong>, textos en <strong>Roboto</strong>. Raíz de 16 px en móvil y 18 px en PC: el mínimo (<code>--fs-min</code> = 1 rem) cumple ≥ 16 px / ≥ 18 px.</p>
+    <div class="panel tipo">
+      <div class="tipo__fila"><code>--fs-mega</code><span class="texto-logo texto-logo--amarillo" style="font-size:var(--fs-mega)">×6,12</span></div>
+      <div class="tipo__fila"><code>--fs-3xl</code><span style="font-family:var(--fuente-titulo);font-size:var(--fs-3xl)">Zona de Strike</span></div>
+      <div class="tipo__fila"><code>--fs-2xl</code><span style="font-family:var(--fuente-titulo);font-size:var(--fs-2xl)">Subida al Palco</span></div>
+      <div class="tipo__fila"><code>--fs-xl</code><span style="font-family:var(--fuente-titulo);font-size:var(--fs-xl)">Derby de Jonrones</span></div>
+      <div class="tipo__fila"><code>--fs-lg</code><span style="font-family:var(--fuente-titulo);font-size:var(--fs-lg)">Misiones del día</span></div>
+      <div class="tipo__fila"><code>--fs-md / Roboto 700</code><span style="font-size:var(--fs-md);font-weight:700">¡La sacaste del parque, pana!</span></div>
+      <div class="tipo__fila"><code>--fs-min / Roboto 400</code><span>Texto de lectura: destapa pelotas y cobra antes de que te ponchen. Las probabilidades de cada nivel son fijas y públicas.</span></div>
+    </div>
+  </section>
+
+  <!-- BOTONES -->
+  <section class="seccion" aria-labelledby="s-botones">
+    <h2 id="s-botones">Botones y estados</h2>
+    <p>Hover = sube y brilla. Foco = anillo amarillo con contorno negro (distinto del hover). Presionado = se hunde sobre su canto. Deshabilitado = gris, borde punteado y cursor bloqueado. Altura mínima 48 px.</p>
+    <div class="panel">
+      <h3 class="panel__titulo">Primario (rojo)</h3>
+      <div class="estados">
+        <div class="muestra"><span class="muestra__rotulo">Normal</span><button class="btn btn--primario" type="button">Jugar · 40 fichas</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Hover</span><button class="btn btn--primario is-hover" type="button">Jugar · 40 fichas</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Foco</span><button class="btn btn--primario is-focus" type="button">Jugar · 40 fichas</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Presionado</span><button class="btn btn--primario is-active" type="button">Jugar · 40 fichas</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Deshabilitado</span><button class="btn btn--primario" type="button" disabled>Jugar · 40 fichas</button></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 class="panel__titulo">CTA verde (conversión)</h3>
+      <div class="estados">
+        <div class="muestra"><span class="muestra__rotulo">Normal</span><button class="btn btn--cta" type="button">Ir a Parley</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Hover</span><button class="btn btn--cta is-hover" type="button">Ir a Parley</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Foco</span><button class="btn btn--cta is-focus" type="button">Ir a Parley</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Presionado</span><button class="btn btn--cta is-active" type="button">Ir a Parley</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Deshabilitado</span><button class="btn btn--cta" type="button" disabled>Ir a Parley</button></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 class="panel__titulo">Cobrar (amarillo)</h3>
+      <div class="estados">
+        <div class="muestra"><span class="muestra__rotulo">Normal (late)</span><button class="btn btn--cobrar is-latiendo" type="button">Cobrar<small>92 fichas · ×2,30</small></button></div>
+        <div class="muestra"><span class="muestra__rotulo">Hover</span><button class="btn btn--cobrar is-hover" type="button">Cobrar<small>92 fichas · ×2,30</small></button></div>
+        <div class="muestra"><span class="muestra__rotulo">Foco</span><button class="btn btn--cobrar is-focus" type="button">Cobrar<small>92 fichas · ×2,30</small></button></div>
+        <div class="muestra"><span class="muestra__rotulo">Presionado</span><button class="btn btn--cobrar is-active" type="button">Cobrar<small>92 fichas · ×2,30</small></button></div>
+        <div class="muestra"><span class="muestra__rotulo">Deshabilitado (sin aciertos)</span><button class="btn btn--cobrar" type="button" disabled>Cobrar<small>Destapa 1 pelota</small></button></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 class="panel__titulo">Revancha (azul) y botón de ícono</h3>
+      <p class="nota" style="margin-bottom:var(--sp-3)">Revancha nunca convive con Cobrar: no existe durante la ronda activa; aparece en el lugar de Cobrar tras un ponche o el ujier, y en Resultados es el botón primario (mismo tamaño en los tres juegos).</p>
+      <div class="estados">
+        <div class="muestra"><span class="muestra__rotulo">Normal</span><button class="btn btn--revancha" type="button"><img class="icono" src="icons/revancha.svg" alt="">Revancha · 40 fichas</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Hover</span><button class="btn btn--revancha is-hover" type="button"><img class="icono" src="icons/revancha.svg" alt="">Revancha · 40 fichas</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Foco</span><button class="btn btn--revancha is-focus" type="button"><img class="icono" src="icons/revancha.svg" alt="">Revancha · 40 fichas</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Presionado</span><button class="btn btn--revancha is-active" type="button"><img class="icono" src="icons/revancha.svg" alt="">Revancha · 40 fichas</button></div>
+        <div class="muestra"><span class="muestra__rotulo">Deshabilitado</span><button class="btn btn--revancha" type="button" disabled><img class="icono" src="icons/revancha.svg" alt="">Revancha · 40 fichas</button></div>
+      </div>
+      <div class="fila" style="margin-top:var(--sp-4)">
+        <button class="btn btn--icono btn--fantasma" type="button" aria-label="Ajustes"><img class="icono" src="icons/ajustes.svg" alt=""></button>
+        <button class="btn btn--icono btn--fantasma is-focus" type="button" aria-label="Sonido"><img class="icono" src="icons/sonido.svg" alt=""></button>
+        <button class="btn btn--icono" type="button" aria-label="Silenciar"><img class="icono" src="icons/sonido-off.svg" alt=""></button>
+        <span class="nota">Botones de ícono: 48×48 px, siempre con <code>aria-label</code>.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- METAJUEGO -->
+  <section class="seccion" aria-labelledby="s-meta">
+    <h2 id="s-meta"><img src="icons/llama.svg" alt="">Metajuego</h2>
+    <div class="rejilla">
+      <div class="panel muestra">
+        <h3 class="panel__titulo">Chip de Fichas Parley</h3>
+        <div class="fila">
+          <span class="chip-fichas"><img class="icono" src="icons/ficha.svg" alt="">2.410<span class="sr-only"> Fichas Parley</span></span>
+          <span class="chip-fichas"><img class="icono" src="icons/ficha.svg" alt="">2.502<span class="chip-fichas__mas pop">+92</span><span class="sr-only"> Fichas Parley</span></span>
+        </div>
+        <p class="nota">Al ganar, el número sube con un <em>pop</em> con overshoot (<code>--ease-pop</code>, 220 ms).</p>
+      </div>
+      <div class="panel muestra">
+        <h3 class="panel__titulo">Perfil y barra de XP</h3>
+        <div class="perfil">
+          <div class="avatar avatar--cocuyos" title="Equipo favorito: Cocuyos de Puerto Lucero"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#244093"/><path d="M8 64c2-13 11-19 24-19s22 6 24 19z" fill="#B6F03C" stroke="#020100" stroke-width="3"/><path d="M27 45l5 7 5-7" fill="none" stroke="#141414" stroke-width="3"/><circle cx="32" cy="30" r="13" fill="#C98B5E" stroke="#020100" stroke-width="3"/><path d="M17.5 28a14.5 14.5 0 0 1 29 0h9v5h-38z" fill="#141414" stroke="#020100" stroke-width="3"/><circle cx="32" cy="20.5" r="3.2" fill="#B6F03C"/><circle cx="27" cy="33" r="1.6" fill="#020100"/><circle cx="37" cy="33" r="1.6" fill="#020100"/><path d="M27.5 38q4.5 3.5 9 0" fill="none" stroke="#020100" stroke-width="2" stroke-linecap="round"/></svg><span class="avatar__nivel" aria-label="Nivel 7">7</span></div>
+          <div style="flex:1;display:grid;gap:4px">
+            <span class="perfil__nombre">PanaJonronero</span>
+            <span class="perfil__rango">Prospecto · Fan de los Cocuyos (marco verde lima)</span>
+          </div>
+        </div>
+        <div class="barra-xp">
+          <div class="barra-xp__fila"><span>Nivel 7 → 8 (Titular)</span><strong>1.150 / 1.852 XP</strong></div>
+          <div class="barra-xp__pista" role="progressbar" aria-label="Experiencia" aria-valuemin="0" aria-valuemax="1852" aria-valuenow="1150"><div class="barra-xp__relleno" style="--valor:62%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 class="panel__titulo"><img class="icono" src="icons/llama.svg" alt="">Racha de 7 días</h3>
+      <ol class="racha">
+        <li class="racha__dia racha__dia--cobrado"><span class="racha__num">Día 1</span><img src="icons/check.svg" alt="Cobrado"><span class="racha__premio">25</span></li>
+        <li class="racha__dia racha__dia--cobrado"><span class="racha__num">Día 2</span><img src="icons/check.svg" alt="Cobrado"><span class="racha__premio">30</span></li>
+        <li class="racha__dia racha__dia--cobrado"><span class="racha__num">Día 3</span><img src="icons/check.svg" alt="Cobrado"><span class="racha__premio">40</span></li>
+        <li class="racha__dia racha__dia--hoy" aria-current="date"><span class="racha__num">Hoy</span><img src="icons/ficha.svg" alt="Disponible"><span class="racha__premio">50</span></li>
+        <li class="racha__dia racha__dia--futuro"><span class="racha__num">Día 5</span><img src="icons/candado.svg" alt="Bloqueado"><span class="racha__premio">60</span></li>
+        <li class="racha__dia racha__dia--futuro"><span class="racha__num">Día 6</span><img src="icons/candado.svg" alt="Bloqueado"><span class="racha__premio">75</span></li>
+        <li class="racha__dia racha__dia--futuro racha__dia--cofre"><span class="racha__num">Día 7</span><img src="icons/trofeo.svg" alt="Cofre especial"><span class="racha__premio">100</span></li>
+      </ol>
+      <p class="nota" style="margin-top:var(--sp-3)">Estados: cobrado (✓ verde), hoy (borde amarillo grueso + respiración), futuro (punteado + candado), día 7 (cofre/trofeo). Cada estado tiene ícono y texto propio.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:var(--sp-3)">
+      <h3 class="panel__titulo">Misiones</h3>
+      <div class="mision">
+        <img class="mision__icono" src="icons/pelota.svg" alt="">
+        <div class="mision__texto">
+          <span class="mision__titulo">Juega 8 rondas</span>
+          <div class="barra-xp barra-xp--mini"><div class="barra-xp__pista" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="8" aria-valuenow="5"><div class="barra-xp__relleno" style="--valor:62%"></div></div></div>
+          <span class="mision__progreso">5 / 8 · +30 XP</span>
+        </div>
+        <span class="mision__premio"><img src="icons/ficha.svg" alt="">+20</span>
+      </div>
+      <div class="mision mision--completa">
+        <img class="mision__icono" src="icons/check.svg" alt="">
+        <div class="mision__texto">
+          <span class="mision__titulo">Sube 10 pisos en Subida al Palco</span>
+          <span class="mision__progreso">¡Lista! 10 / 10 · +25 fichas · +40 XP</span>
+        </div>
+        <button class="btn btn--cta" type="button">Reclamar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TARJETAS DE JUEGO -->
+  <section class="seccion" aria-labelledby="s-tarjetas">
+    <h2 id="s-tarjetas">Tarjeta de juego</h2>
+    <div class="rejilla">
+      <article class="tarjeta-juego">
+        <div class="tarjeta-juego__arte tarjeta-juego__arte--strike"><img src="icons/pelota.svg" alt=""></div>
+        <div class="tarjeta-juego__cuerpo">
+          <h3 class="tarjeta-juego__titulo">Zona de Strike</h3>
+          <p class="tarjeta-juego__desc">Normal</p>
+          <a class="btn btn--primario btn--bloque" href="#s-tarjetas">Jugar · 40 fichas</a>
+        </div>
+      </article>
+      <article class="tarjeta-juego is-hover">
+        <div class="tarjeta-juego__arte tarjeta-juego__arte--palco"><img src="icons/palco.svg" alt=""></div>
+        <div class="tarjeta-juego__cuerpo">
+          <h3 class="tarjeta-juego__titulo">Subida al Palco</h3>
+          <p class="tarjeta-juego__desc">Hover</p>
+          <a class="btn btn--primario btn--bloque" href="#s-tarjetas">Jugar · 20 fichas</a>
+        </div>
+      </article>
+      <article class="tarjeta-juego is-focus">
+        <div class="tarjeta-juego__arte tarjeta-juego__arte--derby"><img src="icons/bate.svg" alt=""></div>
+        <div class="tarjeta-juego__cuerpo">
+          <h3 class="tarjeta-juego__titulo">Derby de Jonrones</h3>
+          <p class="tarjeta-juego__desc">Foco (dentro de la tarjeta)</p>
+          <a class="btn btn--primario btn--bloque is-focus" href="#s-tarjetas">Jugar · 40 fichas</a>
+        </div>
+      </article>
+      <article class="tarjeta-juego tarjeta-juego--bloqueada">
+        <div class="tarjeta-juego__arte"><img src="icons/trofeo.svg" alt=""><img class="tarjeta-juego__candado" src="icons/candado.svg" alt=""></div>
+        <div class="tarjeta-juego__cuerpo">
+          <h3 class="tarjeta-juego__titulo">La Torre de Chispita</h3>
+          <p class="tarjeta-juego__desc">Torre jefe de La Cotufera. Bloqueada: supera la torre 4</p>
+          <button class="btn btn--primario btn--bloque" type="button" disabled><img class="icono" src="icons/candado.svg" alt="">Bloqueado</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- RANKING -->
+  <section class="seccion" aria-labelledby="s-ranking">
+    <h2 id="s-ranking"><img src="icons/trofeo.svg" alt="">Tabla de ranking</h2>
+    <div class="panel">
+      <table class="ranking">
+        <caption class="sr-only">Ranking semanal. Los rivales son simulados (modo prueba).</caption>
+        <thead><tr><th scope="col">Pos.</th><th scope="col">Jugador</th><th scope="col">Puntos</th></tr></thead>
+        <tbody>
+          <tr><td><span class="ranking__pos ranking__pos--1">1</span></td><td><span class="ranking__jugador">Cotufa_Master <span class="etiqueta-sim">SIMULADO</span></span></td><td>54.820</td></tr>
+          <tr><td><span class="ranking__pos ranking__pos--2">2</span></td><td><span class="ranking__jugador">LaReinaDelJonrón <span class="etiqueta-sim">SIMULADO</span></span></td><td>38.910</td></tr>
+          <tr><td><span class="ranking__pos ranking__pos--3">3</span></td><td><span class="ranking__jugador">ElPanaDelPalco <span class="etiqueta-sim">SIMULADO</span></span></td><td>31.240</td></tr>
+          <tr class="ranking__tu"><td><span class="ranking__pos">24</span></td><td><span class="ranking__jugador">PanaJonronero <span class="ranking__tu-tag">Tú</span></span></td><td>7.150</td></tr>
+        </tbody>
+      </table>
+      <p class="nota">Top 3 con medalla en forma de sello + número; rivales con la etiqueta de texto SIMULADO; tu fila con borde rojo y la etiqueta "Tú".</p>
+    </div>
+  </section>
+
+  <!-- CASILLAS MINES -->
+  <section class="seccion" aria-labelledby="s-mines">
+    <h2 id="s-mines"><img src="icons/pelota.svg" alt="">Casilla de Zona de Strike (Mines)</h2>
+    <p>Cada estado cambia forma, ícono y borde, no solo color: tapa elevada con home-plate (oculta), hueco con pelota y anillo (pelota), rojo con "K" y sacudida (ponche), punteada y atenuada (revelada al final de la ronda).</p>
+    <div class="panel casillas-demo">
+      <div class="muestra"><button class="casilla casilla--oculta" type="button" aria-label="Casilla oculta"></button><span class="muestra__rotulo">Oculta</span></div>
+      <div class="muestra"><button class="casilla casilla--oculta is-hover" type="button" aria-label="Casilla oculta"></button><span class="muestra__rotulo">Oculta · hover</span></div>
+      <div class="muestra"><button class="casilla casilla--oculta is-focus" type="button" aria-label="Casilla oculta"></button><span class="muestra__rotulo">Oculta · foco</span></div>
+      <div class="muestra"><button class="casilla casilla--oculta is-active" type="button" aria-label="Casilla oculta"></button><span class="muestra__rotulo">Oculta · presionada</span></div>
+      <div class="muestra"><button class="casilla casilla--pelota is-nueva" type="button" disabled aria-label="Pelota, segura"><img src="icons/pelota.svg" alt=""></button><span class="muestra__rotulo">Pelota (segura)</span></div>
+      <div class="muestra"><button class="casilla casilla--ponche" type="button" disabled aria-label="Ponche"><img src="icons/ponche.svg" alt=""></button><span class="muestra__rotulo">Ponche</span></div>
+      <div class="muestra"><button class="casilla casilla--revelada" type="button" disabled aria-label="Había una pelota"><img src="icons/pelota.svg" alt=""></button><span class="muestra__rotulo">Revelada: pelota</span></div>
+      <div class="muestra"><button class="casilla casilla--revelada" type="button" disabled aria-label="Había un ponche"><img src="icons/ponche.svg" alt=""></button><span class="muestra__rotulo">Revelada: ponche</span></div>
+    </div>
+  </section>
+
+  <!-- PISOS TOWERS -->
+  <section class="seccion" aria-labelledby="s-towers">
+    <h2 id="s-towers"><img src="icons/palco.svg" alt="">Piso de Subida al Palco (Towers)</h2>
+    <div class="panel torre">
+      <div class="piso piso--cima" style="--n:4"><span class="piso__num">8</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" aria-label="Piso 8, casilla 1" disabled></button><button class="casilla casilla--oculta" type="button" aria-label="Piso 8, casilla 2" disabled></button><button class="casilla casilla--oculta" type="button" aria-label="Piso 8, casilla 3" disabled></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Casilla 4"></button></div><span class="piso__mult">×9,68</span></div>
+      <div class="piso piso--bloqueado" style="--n:4"><span class="piso__num">5</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" aria-label="Piso 5 bloqueado" disabled></button><button class="casilla casilla--oculta" type="button" aria-label="Piso 5 bloqueado" disabled></button><button class="casilla casilla--oculta" type="button" aria-label="Piso 5 bloqueado" disabled></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Casilla 4"></button></div><span class="piso__mult">×4,08</span></div>
+      <div class="piso piso--actual" style="--n:4"><span class="piso__num">4</span><div class="piso__casillas"><button class="casilla casilla--oculta" type="button" aria-label="Piso 4, casilla 1"></button><button class="casilla casilla--oculta is-focus" type="button" aria-label="Piso 4, casilla 2"></button><button class="casilla casilla--oculta" type="button" aria-label="Piso 4, casilla 3"></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Casilla 4"></button></div><span class="piso__mult">×3,06</span></div>
+      <div class="piso piso--superado" style="--n:4"><span class="piso__num">3</span><div class="piso__casillas"><button class="casilla casilla--revelada" type="button" disabled aria-label="Trampa"><img src="icons/ponche.svg" alt=""></button><button class="casilla casilla--pelota" type="button" disabled aria-label="Tu elección: pelota"><img src="icons/pelota.svg" alt=""></button><button class="casilla casilla--revelada" type="button" disabled aria-label="Pelota"><img src="icons/pelota.svg" alt=""></button><button class="casilla casilla--oculta" type="button" disabled aria-label="Casilla 4"></button></div><span class="piso__mult">×2,29</span></div>
+      <p class="nota">De arriba abajo: cima (brillo amarillo + barrido de luz, siempre visible), bloqueado (punteado, apagado), actual (borde amarillo grueso), superado (✓ y lo que había debajo).</p>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <section class="seccion" aria-labelledby="s-hud">
+    <h2 id="s-hud">HUD de juego</h2>
+    <div class="rejilla">
+    <div class="panel" style="padding:0;overflow:hidden">
+      <p class="nota" style="padding:var(--sp-2) var(--sp-4) 0">Estado 1 · Ronda activa: solo Cobrar, a ancho completo.</p>
+      <div class="hud" style="position:relative">
+        <button class="btn btn--icono btn--fantasma" type="button" aria-label="Volver al lobby"><span aria-hidden="true" style="font-size:1.4em">‹</span></button>
+        <div class="hud__centro"><span class="hud__juego">Zona de Strike</span><span class="hud__nivel">Entrada pagada: 40</span></div>
+        <div class="hud__der"><span class="chip-fichas"><img class="icono" src="icons/ficha.svg" alt="">2.410<span class="sr-only"> Fichas</span></span></div>
+      </div>
+      <div class="multiplicador">
+        <span class="multiplicador__valor texto-logo texto-logo--amarillo">×2,30</span>
+        <span class="multiplicador__sub">Siguiente pelota: <strong>×2,73</strong> (2★)</span>
+      </div>
+      <div style="padding:0 var(--sp-4) var(--sp-4)"><button class="btn btn--cobrar btn--bloque" type="button">Cobrar<small>92 fichas · ×2,30</small></button></div>
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <p class="nota" style="padding:var(--sp-2) var(--sp-4) 0">Estado 2 · Tras un ponche: Revancha ocupa el lugar de Cobrar.</p>
+      <div class="hud" style="position:relative">
+        <button class="btn btn--icono btn--fantasma" type="button" aria-label="Volver al lobby"><span aria-hidden="true" style="font-size:1.4em">‹</span></button>
+        <div class="hud__centro"><span class="hud__juego">Zona de Strike</span><span class="hud__nivel">Entrada pagada: 40</span></div>
+        <div class="hud__der"><span class="chip-fichas"><img class="icono" src="icons/ficha.svg" alt="">2.410<span class="sr-only"> Fichas</span></span></div>
+      </div>
+      <div class="multiplicador">
+        <span class="multiplicador__valor texto-logo">¡Ponche!</span>
+        <span class="multiplicador__sub">"Y que lo anoten en la pizarra." · Don Severo Chapita</span>
+      </div>
+      <div style="padding:0 var(--sp-4) var(--sp-4)"><button class="btn btn--revancha btn--grande btn--bloque" type="button"><img class="icono" src="icons/revancha.svg" alt="">Revancha · 40 fichas</button></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- MODAL Y TOAST -->
+  <section class="seccion" aria-labelledby="s-modal">
+    <h2 id="s-modal">Modal (Resultados) y toast</h2>
+    <div class="rejilla">
+      <div class="demo-modal">
+        <div class="modal-fondo">
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-titulo">
+            <button class="btn btn--icono btn--fantasma modal__cerrar" type="button" aria-label="Cerrar"><img class="icono" src="icons/cerrar.svg" alt=""></button>
+            <img src="icons/ponche.svg" alt="" width="72" height="72">
+            <h3 id="m-titulo" class="modal__titulo texto-logo">¡Te poncharon, pana!</h3>
+            <p class="texto-suave">Resultados · Llegaste a <strong class="texto-premio">×2,30</strong> con 6 pelotas. Debajo te mostramos dónde estaban los ponches.</p>
+            <div class="modal__acciones">
+              <button class="btn btn--revancha btn--grande btn--bloque" type="button"><img class="icono" src="icons/revancha.svg" alt="">Revancha · 40 fichas</button>
+              <div class="modal__secundarias">
+                <button class="btn btn--primario" type="button" disabled><img class="icono" src="icons/candado.svg" alt="">Siguiente nivel</button>
+                <button class="btn btn--fantasma" type="button">Mapa</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="muestra" style="gap:var(--sp-4)">
+        <div class="toast toast--premio" role="status"><img src="icons/ficha.svg" alt=""><div><strong>+92 fichas</strong>Cobraste a ×2,30. ¡Épale!</div></div>
+        <div class="toast toast--exito" role="status"><img src="icons/check.svg" alt=""><div><strong>Misión lista</strong>Cobra 3 veces en Zona de Strike · +25 fichas</div></div>
+        <div class="toast toast--aviso" role="status"><img src="icons/llama.svg" alt=""><div><strong>¡Tu racha te espera!</strong>Juega hoy para no volver al Día 1.</div></div>
+        <div class="toast" role="status"><img src="icons/sonido.svg" alt=""><div><strong>Llevas 30 min jugando</strong>Recordatorio de sesión (juego responsable).</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PREMIO DEMO -->
+  <section class="seccion" aria-labelledby="s-demo">
+    <h2 id="s-demo">Etiqueta "PREMIO DEMO"</h2>
+    <div class="rejilla">
+      <div class="tarjeta-premio"><img class="tarjeta-premio__icono" src="icons/trofeo.svg" alt=""><div><span class="etiqueta-demo">PREMIO DEMO</span><p class="tarjeta-premio__nombre">Camiseta Parley</p><p class="tarjeta-premio__req">Canje: <strong class="texto-premio">35.000 fichas</strong></p></div></div>
+      <div class="tarjeta-premio"><img class="tarjeta-premio__icono" src="icons/estrella.svg" alt=""><div><span class="etiqueta-demo">PREMIO DEMO</span><p class="tarjeta-premio__nombre">Gorra Parley</p><p class="tarjeta-premio__req">Canje: <strong class="texto-premio">20.000 fichas</strong></p></div></div>
+    </div>
+    <p class="nota">Cinta de precaución amarilla y negra, ligeramente inclinada: imposible confundirla con un premio real. Texto negro sobre amarillo (contraste 18:1).</p>
+  </section>
+
+  <!-- EQUIPOS -->
+  <section class="seccion" aria-labelledby="s-equipos">
+    <h2 id="s-equipos">Equipos de la Liga Estelar Parley (propuesta de color)</h2>
+    <p>Colores con nombre del universo oficial convertidos a HEX (tokens <code>--equipo-*-1</code>, <code>-2</code> y <code>-texto</code>). El nombre se escribe sobre el color principal con el texto que da ≥ 4,5:1.</p>
+    <div class="equipos">
+      <div class="equipo" style="--c1:var(--equipo-cocuyos-1);--c2:var(--equipo-cocuyos-2);--tx:var(--equipo-cocuyos-texto)"><span class="equipo__escudo" aria-hidden="true"></span><div class="equipo__datos"><span class="equipo__nombre">Cocuyos</span><span>Puerto Lucero · mascota: Chispita</span><span>verde lima <code>#B6F03C</code> · negro <code>#141414</code></span></div></div>
+      <div class="equipo" style="--c1:var(--equipo-cachicamos-1);--c2:var(--equipo-cachicamos-2);--tx:var(--equipo-cachicamos-texto)"><span class="equipo__escudo" aria-hidden="true"></span><div class="equipo__datos"><span class="equipo__nombre">Cachicamos</span><span>Valle Alto · mascota: Bombo</span><span>marrón <code>#7A4A24</code> · mostaza <code>#E0A526</code></span></div></div>
+      <div class="equipo" style="--c1:var(--equipo-morrocoyes-1);--c2:var(--equipo-morrocoyes-2);--tx:var(--equipo-morrocoyes-texto)"><span class="equipo__escudo" aria-hidden="true"></span><div class="equipo__datos"><span class="equipo__nombre">Morrocoyes</span><span>Playa Serena · mascota: Don Pausa</span><span>verde oliva <code>#5E6B26</code> · crema <code>#F3EBD0</code></span></div></div>
+      <div class="equipo" style="--c1:var(--equipo-guacamayas-1);--c2:var(--equipo-guacamayas-2);--tx:var(--equipo-guacamayas-texto)"><span class="equipo__escudo" aria-hidden="true"></span><div class="equipo__datos"><span class="equipo__nombre">Guacamayas</span><span>Llano Dorado · mascota: Lola</span><span>turquesa <code>#1FB5AD</code> · coral <code>#FF7A5C</code></span></div></div>
+      <div class="equipo" style="--c1:var(--equipo-toninas-1);--c2:var(--equipo-toninas-2);--tx:var(--equipo-toninas-texto)"><span class="equipo__escudo" aria-hidden="true"></span><div class="equipo__datos"><span class="equipo__nombre">Toninas</span><span>Bahía Clara · mascota: Burbuja</span><span>rosado <code>#F28DB2</code> · gris plata <code>#B8BEC8</code></span></div></div>
+      <div class="equipo" style="--c1:var(--equipo-baquiros-1);--c2:var(--equipo-baquiros-2);--tx:var(--equipo-baquiros-texto)"><span class="equipo__escudo" aria-hidden="true"></span><div class="equipo__datos"><span class="equipo__nombre">Báquiros</span><span>Cumbre Azul · mascota: Terco</span><span>gris pizarra <code>#4A5560</code> · verde menta <code>#8FE3C0</code></span></div></div>
+      <div class="equipo" style="--c1:var(--equipo-paraulatas-1);--c2:var(--equipo-paraulatas-2);--tx:var(--equipo-paraulatas-texto)"><span class="equipo__escudo" aria-hidden="true"></span><div class="equipo__datos"><span class="equipo__nombre">Paraulatas</span><span>Mesa Verde · mascota: Silbo</span><span>lila <code>#B497E0</code> · blanco <code>#FFFFFF</code></span></div></div>
+      <div class="equipo" style="--c1:var(--equipo-picures-1);--c2:var(--equipo-picures-2);--tx:var(--equipo-picures-texto)"><span class="equipo__escudo" aria-hidden="true"></span><div class="equipo__datos"><span class="equipo__nombre">Picures</span><span>Costa Mansa · mascota: Corre-Corre</span><span>morado <code>#6A2C91</code> · mandarina <code>#FF9A1F</code></span></div></div>
+    </div>
+  </section>
+
+  <!-- ÍCONOS -->
+  <section class="seccion" aria-labelledby="s-iconos">
+    <h2 id="s-iconos">Íconos SVG originales</h2>
+    <p>Dibujados para este proyecto (viewBox 48×48), contorno negro grueso como el logotipo. Los monocromos son blancos con contorno, legibles sobre azul, rojo o amarillo.</p>
+    <div class="iconos">
+      <div class="icono-demo"><img src="icons/pelota.svg" alt="">pelota</div>
+      <div class="icono-demo"><img src="icons/ponche.svg" alt="">ponche</div>
+      <div class="icono-demo"><img src="icons/bate.svg" alt="">bate</div>
+      <div class="icono-demo"><img src="icons/guante.svg" alt="">guante</div>
+      <div class="icono-demo"><img src="icons/ficha.svg" alt="">ficha</div>
+      <div class="icono-demo"><img src="icons/trofeo.svg" alt="">trofeo</div>
+      <div class="icono-demo"><img src="icons/llama.svg" alt="">llama</div>
+      <div class="icono-demo"><img src="icons/estrella.svg" alt="">estrella</div>
+      <div class="icono-demo"><img src="icons/candado.svg" alt="">candado</div>
+      <div class="icono-demo"><img src="icons/sonido.svg" alt="">sonido</div>
+      <div class="icono-demo"><img src="icons/sonido-off.svg" alt="">sonido-off</div>
+      <div class="icono-demo"><img src="icons/ajustes.svg" alt="">ajustes</div>
+      <div class="icono-demo"><img src="icons/palco.svg" alt="">palco</div>
+      <div class="icono-demo"><img src="icons/revancha.svg" alt="">revancha</div>
+      <div class="icono-demo"><img src="icons/cerrar.svg" alt="">cerrar</div>
+      <div class="icono-demo"><img src="icons/check.svg" alt="">check</div>
+      <div class="icono-demo icono-demo--rojo"><img src="icons/ajustes.svg" alt="">sobre rojo</div>
+    </div>
+  </section>
+
+  <!-- MOVIMIENTO -->
+  <section class="seccion" aria-labelledby="s-mov">
+    <h2 id="s-mov">Movimiento y accesibilidad</h2>
+    <div class="panel" style="display:grid;gap:var(--sp-2)">
+      <p><strong>Tiers (skill game-feel):</strong> pequeño = hover/tick (90 ms, sin sacudida) · mediano = pelota destapada, cobrar (pop 220 ms con overshoot, partículas) · grande = ponche, ¡JONRÓN!, cima del palco (sacudida decreciente, destello ≤ 3/s, número grande).</p>
+      <p><strong>Reducir movimiento</strong> (preferencia del sistema o ajuste del juego): duraciones a 1 ms, sin overshoot, sacudida a 0, sin respiración/latido.</p>
+      <p><strong>Reducir destellos</strong>: los glows animados y el barrido de la cima pasan a un borde fijo.</p>
+      <p class="nota">Prueba los interruptores de arriba y pulsa "Repetir animaciones".</p>
+    </div>
+  </section>
+</main>
+
+<script>
+  // JS mínimo de vitrina: contraste en vivo, interruptores de accesibilidad y repetir animaciones.
+  const lum = (hex) => {
+    const c = hex.replace('#', '').match(/../g).map((h) => parseInt(h, 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const veredicto = (r) => (r >= 4.5 ? ['ok', 'AA'] : r >= 3 ? ['grande', 'AA grande'] : ['no', 'No apto']);
+  const fmt = (r) => r.toFixed(2).replace('.', ',') + ':1';
+  document.querySelectorAll('#paleta .color').forEach((el) => {
+    const hex = el.dataset.hex;
+    const filas = [['vs blanco', '#FFFFFF'], ['vs azul noche', '#00082C'], ['vs negro', '#020100']]
+      .map(([n, b]) => { const r = ratio(hex, b); const [cls, txt] = veredicto(r); return `<span>${n}<b class="${cls}">${fmt(r)} ${txt}</b></span>`; }).join('');
+    const textoChip = lum(hex) > 0.18 ? '#00082C' : '#FFFFFF';
+    el.innerHTML = `<div class="color__chip" style="background:${hex};color:${textoChip}" aria-hidden="true">Aa</div>
+      <div class="color__datos"><code>${el.dataset.token}</code><code>${hex}</code><span class="uso">${el.dataset.uso}</span><div class="contraste">${filas}</div></div>`;
+  });
+  const html = document.documentElement;
+  document.getElementById('t-mov').addEventListener('change', (e) => html.classList.toggle('reducir-movimiento', e.target.checked));
+  document.getElementById('t-des').addEventListener('change', (e) => html.classList.toggle('reducir-destellos', e.target.checked));
+  document.getElementById('replay').addEventListener('click', () => {
+    document.querySelectorAll('.pop, .casilla--pelota.is-nueva img, .casilla--ponche, .modal, .toast').forEach((n) => {
+      n.style.animation = 'none'; void n.offsetWidth; n.style.animation = '';
+    });
+  });
+</script>
+</body>
+</html>

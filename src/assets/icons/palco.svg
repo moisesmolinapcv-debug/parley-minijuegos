@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Palco (escalera)">
+<title>Palco (escalera)</title>
+<path d="M5 42v-7.5h8V27h8v-7.5h8V12h14v30z" fill="#FFFFFF" stroke="#020100" stroke-width="3" stroke-linejoin="round"/>
+<path d="M13 34.5h30M21 27h22M29 19.5h14" stroke="#2954C6" stroke-width="2" opacity=".55"/>
+<path d="M36 12V3.5" stroke="#020100" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M36.5 4l8 3-8 3z" fill="#F5E525" stroke="#020100" stroke-width="2" stroke-linejoin="round"/>
+</svg>

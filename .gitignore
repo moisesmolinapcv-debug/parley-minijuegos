@@ -1,0 +1,22 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Generated QA artifacts & local session dumps
+tools/qa/out/
+zona-de-strike-sesion-*.json
+
+# Local agent/editor files
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db

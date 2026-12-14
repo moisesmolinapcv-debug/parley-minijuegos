@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Premio demo de la Liga Estelar">
+<title>Premio demo de la Liga Estelar</title>
+<rect x="10" y="24" width="44" height="30" rx="5" fill="#2954C6" stroke="#020100" stroke-width="3" stroke-linejoin="round"/>
+<rect x="7" y="16" width="50" height="11" rx="3.5" fill="#0D1F63" stroke="#020100" stroke-width="3" stroke-linejoin="round"/>
+<rect x="27" y="16" width="10" height="38" fill="#F5E525" stroke="#020100" stroke-width="2.6"/>
+<path d="M32 16c-3-7-12-9-14-4s6 5 14 4zm0 0c3-7 12-9 14-4s-6 5-14 4z" fill="#E22426" stroke="#020100" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="32" cy="39" r="9" fill="#00082C" stroke="#020100" stroke-width="2.2"/>
+<polygon points="32,32.5 33.7,36.5 38,37 34.8,39.8 35.7,44 32,41.8 28.3,44 29.2,39.8 26,37 30.3,36.5" fill="#F5E525" stroke="#020100" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>

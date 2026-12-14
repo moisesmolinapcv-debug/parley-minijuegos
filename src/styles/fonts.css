@@ -1,0 +1,16 @@
+/* Fuentes autoalojadas (D-12): Lilita One (títulos) y Roboto variable 100–900 (textos).
+   Licencias OFL en src/assets/fonts/. Ninguna petición a Google Fonts ni a otro host. */
+@font-face {
+  font-family: "Lilita One";
+  src: url("../assets/fonts/lilita-one-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto";
+  src: url("../assets/fonts/roboto-latin-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

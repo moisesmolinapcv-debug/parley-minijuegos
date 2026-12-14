@@ -1,0 +1,122 @@
+[
+  {
+    "id": "cocuyos",
+    "nombre": "Cocuyos",
+    "ciudad": "Puerto Lucero",
+    "mascota": "Chispita",
+    "color1": [
+      "verde lima",
+      "#B6F03C"
+    ],
+    "color2": [
+      "negro",
+      "#141414"
+    ],
+    "texto": "#020100"
+  },
+  {
+    "id": "cachicamos",
+    "nombre": "Cachicamos",
+    "ciudad": "Valle Alto",
+    "mascota": "Bombo",
+    "color1": [
+      "marrón",
+      "#7A4A24"
+    ],
+    "color2": [
+      "mostaza",
+      "#E0A526"
+    ],
+    "texto": "#FFFFFF"
+  },
+  {
+    "id": "morrocoyes",
+    "nombre": "Morrocoyes",
+    "ciudad": "Playa Serena",
+    "mascota": "Don Pausa",
+    "color1": [
+      "verde oliva",
+      "#5E6B26"
+    ],
+    "color2": [
+      "crema",
+      "#F3EBD0"
+    ],
+    "texto": "#FFFFFF"
+  },
+  {
+    "id": "guacamayas",
+    "nombre": "Guacamayas",
+    "ciudad": "Llano Dorado",
+    "mascota": "Lola",
+    "color1": [
+      "turquesa",
+      "#1FB5AD"
+    ],
+    "color2": [
+      "coral",
+      "#FF7A5C"
+    ],
+    "texto": "#020100"
+  },
+  {
+    "id": "toninas",
+    "nombre": "Toninas",
+    "ciudad": "Bahía Clara",
+    "mascota": "Burbuja",
+    "color1": [
+      "rosado",
+      "#F28DB2"
+    ],
+    "color2": [
+      "gris plata",
+      "#B8BEC8"
+    ],
+    "texto": "#020100"
+  },
+  {
+    "id": "baquiros",
+    "nombre": "Báquiros",
+    "ciudad": "Cumbre Azul",
+    "mascota": "Terco",
+    "color1": [
+      "gris pizarra",
+      "#4A5560"
+    ],
+    "color2": [
+      "verde menta",
+      "#8FE3C0"
+    ],
+    "texto": "#FFFFFF"
+  },
+  {
+    "id": "paraulatas",
+    "nombre": "Paraulatas",
+    "ciudad": "Mesa Verde",
+    "mascota": "Silbo",
+    "color1": [
+      "lila",
+      "#B497E0"
+    ],
+    "color2": [
+      "blanco",
+      "#FFFFFF"
+    ],
+    "texto": "#020100"
+  },
+  {
+    "id": "picures",
+    "nombre": "Picures",
+    "ciudad": "Costa Mansa",
+    "mascota": "Corre-Corre",
+    "color1": [
+      "morado",
+      "#6A2C91"
+    ],
+    "color2": [
+      "mandarina",
+      "#FF9A1F"
+    ],
+    "texto": "#FFFFFF"
+  }
+]

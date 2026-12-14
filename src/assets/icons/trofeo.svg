@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Trofeo">
+<title>Trofeo</title>
+<path d="M14.5 11.5H8.8c0 6.5 3 10.2 7.6 10.8M33.5 11.5h5.7c0 6.5-3 10.2-7.6 10.8" fill="none" stroke="#020100" stroke-width="6" stroke-linecap="round"/>
+<path d="M14.5 11.5H8.8c0 6.5 3 10.2 7.6 10.8M33.5 11.5h5.7c0 6.5-3 10.2-7.6 10.8" fill="none" stroke="#F5E525" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M13.5 7h21v9c0 7.4-4.7 12.6-10.5 12.6S13.5 23.4 13.5 16z" fill="#F5E525" stroke="#020100" stroke-width="2.8" stroke-linejoin="round"/>
+<path d="M21.3 28h5.4v5.5h-5.4z" fill="#F5E525" stroke="#020100" stroke-width="2.4" stroke-linejoin="round"/>
+<rect x="14.5" y="33.5" width="19" height="7.5" rx="2" fill="#E22426" stroke="#020100" stroke-width="2.6"/>
+<polygon points="24,10.9 25.41,14.56 29.33,14.77 26.28,17.24 27.29,21.03 24,18.9 20.71,21.03 21.72,17.24 18.67,14.77 22.59,14.56" fill="#FFFFFF" stroke="#020100" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M17 10v6" stroke="#FFFBD0" stroke-width="2" stroke-linecap="round"/>
+</svg>

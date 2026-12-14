@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Splitter">
+<title>Splitter</title>
+<circle cx="16" cy="16" r="14" fill="#0D1F63" stroke="#020100" stroke-width="2.2"/>
+<path d="M6 12h11q4 0 5 11" fill="none" stroke="#FF6B6D" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M17.5 19.5L22 24.5l4-5" fill="none" stroke="#FF6B6D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

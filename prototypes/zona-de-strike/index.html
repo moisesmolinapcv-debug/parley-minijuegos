@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zona de Strike · prototipo en gris</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-state="select">
+  <header class="top">
+    <h1>Zona de Strike <span class="tag">prototipo en gris</span></h1>
+    <p class="balance">Saldo: <strong id="balance">0</strong> fichas</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <!-- Selector de nivel: tarjeta del nivel elegido + los 30 niveles -->
+      <section id="select-view" aria-label="Elegir nivel">
+        <article id="level-card" class="panel"></article>
+        <div id="level-list"></div>
+      </section>
+
+      <!-- Ronda -->
+      <section id="round-view" aria-label="Ronda" hidden>
+        <div id="round-head" class="round-head"></div>
+        <p id="goal-line" class="goal-line"></p>
+        <div id="board" class="board" role="group" aria-label="Zona de 5 por 5 casillas"></div>
+        <p id="next-prob" class="next-prob"></p>
+        <p id="status" class="status" aria-live="polite"></p>
+        <div id="actions" class="actions"></div>
+        <div id="results" class="panel results" hidden></div>
+      </section>
+    </main>
+
+    <aside class="side">
+      <details id="hud" open>
+        <summary>HUD de depuración</summary>
+        <div id="hud-body"></div>
+      </details>
+      <div class="tools">
+        <button type="button" id="btn-export">Exportar sesión (JSON)</button>
+        <button type="button" id="btn-reset">Reiniciar prototipo</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

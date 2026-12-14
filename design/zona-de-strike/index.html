@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zona de Strike · maqueta de producción (DEMO)</title>
+<link rel="icon" href="../ui-kit/assets/parley-iso.png">
+<link rel="stylesheet" href="../ui-kit/tokens.css">
+<link rel="stylesheet" href="../ui-kit/components.css">
+<link rel="stylesheet" href="zona-de-strike.css">
+<!-- Cifras de ejemplo: TODAS salen de src/rules/ (Balance v1.2) y se recalculan con
+     `node design/zona-de-strike/cifras.mjs`. Textos: docs/features/zona-de-strike/design.md (v0.3) y la
+     guía docs/features/simplicidad/design.md (léxico, S-01 a S-15).
+     Historia: jugador nuevo (1.000 fichas) → práctica (gratis, no paga, no supera el N1) → N1 real (fuera de
+     pantalla) → N2 (llega a la meta y luego ponche) → N3 (cobra con 7 pelotas, 2★) → lobby: "¡Nuevo! Misiones". -->
+</head>
+<body class="zs">
+
+<nav class="maqueta-barra" aria-label="Pantallas de la maqueta">
+  <b>MAQUETA</b>
+  <a href="#i1">i1 Lobby 1.ª vez</a>
+  <a href="#a">a Práctica 1</a>
+  <a href="#a2">a2 Práctica 2</a>
+  <a href="#b">b Práctica 3</a>
+  <a href="#b2">b2 Fin práctica</a>
+  <a href="#c">c Ronda</a>
+  <a href="#g">g Probabilidades</a>
+  <a href="#d">d Meta</a>
+  <a href="#e">e Ponche tras meta</a>
+  <a href="#f">f Resultados</a>
+  <a href="#i2">i2 ¡Nuevo! Misiones</a>
+  <a href="#h">h Mapa</a>
+</nav>
+
+<!-- =====================================================================
+     i1) LOBBY · PRIMERA VISITA (D-25): solo fichas, juegos y estrellas
+     ===================================================================== -->
+<section class="pantalla" id="i1" aria-label="Lobby, primera visita">
+  <header class="zs-topbar">
+    <img class="zs-topbar__logo" src="../ui-kit/assets/parley-logo.png" alt="Parley.com.ve" width="914" height="287">
+    <span class="chip-fichas" aria-label="1.000 Fichas Parley"><img class="icono" src="../ui-kit/icons/ficha.svg" alt="">1.000</span>
+    <a class="btn btn--icono btn--fantasma" href="#i1" aria-label="Ajustes"><img class="icono" src="../ui-kit/icons/ajustes.svg" alt=""></a>
+  </header>
+  <main class="zs-lobby">
+    <section class="zs-hero panel" aria-labelledby="t-i1">
+      <h1 id="t-i1" class="texto-logo">Mini Juegos con Grandes Premios</h1>
+      <p>Juega gratis, gana estrellas y Fichas Parley. ¡Épale, que hoy se batea!</p>
+      <div class="zs-hero__datos">
+        <span class="zs-dato"><img src="../ui-kit/icons/estrella.svg" alt=""><b>0</b> estrellas</span>
+      </div>
+    </section>
+    <section class="zs-juegos" aria-labelledby="t-juegos1">
+      <h2 id="t-juegos1">Elige tu juego</h2>
+      <div class="zs-juegos__lista">
+        <article class="tarjeta-juego">
+          <span class="etiqueta etiqueta--nuevo tarjeta-juego__cinta">¡Nuevo!</span>
+          <div class="tarjeta-juego__arte tarjeta-juego__arte--strike"><img src="../ui-kit/icons/pelota.svg" alt=""></div>
+          <div class="tarjeta-juego__cuerpo">
+            <h3 class="tarjeta-juego__titulo">Zona de Strike</h3>
+            <p class="tarjeta-juego__desc">Toca casillas, encuentra pelotas y cobra antes de que salga un ponche.</p>
+            <a class="btn btn--primario btn--bloque" href="#a">Jugar</a>
+          </div>
+        </article>
+        <article class="tarjeta-juego tarjeta-juego--pronto">
+          <div class="tarjeta-juego__arte tarjeta-juego__arte--palco"><img src="../ui-kit/icons/palco.svg" alt=""></div>
+          <div class="tarjeta-juego__cuerpo"><h3 class="tarjeta-juego__titulo">Subida al Palco</h3><p class="zs-pronto">Muy pronto</p></div>
+        </article>
+        <article class="tarjeta-juego tarjeta-juego--pronto">
+          <div class="tarjeta-juego__arte tarjeta-juego__arte--derby"><img src="../ui-kit/icons/bate.svg" alt=""></div>
+          <div class="tarjeta-juego__cuerpo"><h3 class="tarjeta-juego__titulo">Derby de Jonrones</h3><p class="zs-pronto">Muy pronto</p></div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="zs-pie">
+    <span class="zs-sello-18" aria-label="Solo mayores de 18 años">+18</span>
+    <p>Juego gratuito con premios promocionales DEMO. Las Fichas Parley no se compran ni se cambian por dinero.</p>
+    <nav aria-label="Juego responsable"><a href="#i1">Juego responsable</a><a href="#i1">Bases de los premios</a></nav>
+  </footer>
+</section>
+
+<!-- =====================================================================
+     a) PRÁCTICA · PASO 1 (D-22) — MINES_PRACTICE: gratis, 1 ponche, meta 3, no paga
+     ===================================================================== -->
+<section class="pantalla" id="a" aria-label="Práctica, paso 1">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#i1" aria-label="Salir al lobby"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Práctica</span><span class="hud__nivel">Zona de Strike</span></div>
+    <a class="btn btn--fantasma zs-info" href="#g"><span class="zs-info__i" aria-hidden="true">i</span>Probabilidades</a>
+  </header>
+  <main class="zs-juego zs-juego--practica">
+    <div class="zs-aviso">
+      <p class="zs-aviso-practica">Práctica sin fichas: tus 3 primeros toques siempre son pelota.</p>
+      <div class="zs-globo" role="status">
+        <img class="zs-globo__avatar" src="arte/gumersindo-neutral.svg" alt="Gumersindo, el acomodador" width="68" height="68">
+        <div class="zs-globo__burbuja"><p class="zs-globo__paso">1 de 3</p><p class="zs-globo__texto">Debajo hay pelotas y un ponche. Toca una casilla.</p></div>
+      </div>
+    </div>
+    <section class="zs-tablero" aria-label="Zona de strike, 5 por 5">
+      <div class="zs-marco"><div class="zs-cuadricula" role="grid" data-tablero="TTTTT TTTTT TTTTT TTTTT TTTTT" data-siguiente="#a2"></div></div>
+    </section>
+    <section class="zs-datos panel" aria-label="Tu práctica">
+      <div class="zs-meta" aria-label="Meta: 0 de 3 pelotas">
+        <span class="zs-meta__etq" aria-hidden="true">Meta</span>
+        <ol class="zs-meta__pelotas" aria-hidden="true"><li><img src="arte/meta-pelota-vacia.svg" alt=""></li><li><img src="arte/meta-pelota-vacia.svg" alt=""></li><li><img src="arte/meta-pelota-vacia.svg" alt=""></li></ol>
+        <span class="zs-meta__texto" aria-hidden="true">0 de 3 pelotas</span>
+      </div>
+      <p class="zs-premio zs-premio--vacio">Destapa una casilla para empezar</p>
+      <p class="zs-nota-practica">En la práctica no pierdes ni ganas fichas.</p>
+    </section>
+    <div class="zs-acciones"><button class="btn zs-cobrar-sec" type="button" disabled>Cobrar</button></div>
+  </main>
+</section>
+
+<!-- a2) PRÁCTICA · PASO 2 — "fichas de práctica" = minesPayout(20, 1, 1) = 20 (no se pagan; D-29) -->
+<section class="pantalla" id="a2" aria-label="Práctica, paso 2">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#i1" aria-label="Salir al lobby"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Práctica</span><span class="hud__nivel">Zona de Strike</span></div>
+    <a class="btn btn--fantasma zs-info" href="#g"><span class="zs-info__i" aria-hidden="true">i</span>Probabilidades</a>
+  </header>
+  <main class="zs-juego zs-juego--practica">
+    <div class="zs-aviso">
+      <p class="zs-aviso-practica">Práctica sin fichas: tus 3 primeros toques siempre son pelota.</p>
+      <div class="zs-globo" role="status">
+        <img class="zs-globo__avatar" src="arte/gumersindo-contento.svg" alt="Gumersindo, contento" width="68" height="68">
+        <div class="zs-globo__burbuja"><p class="zs-globo__paso">2 de 3</p><p class="zs-globo__texto">¡Pelota! Cada pelota sube lo que te llevas si cobras.</p></div>
+      </div>
+    </div>
+    <section class="zs-tablero" aria-label="Zona de strike, 5 por 5">
+      <div class="zs-marco"><div class="zs-cuadricula" role="grid" data-tablero="TTTTT TTNTT TTTTT TTTTT TTTTT" data-siguiente="#b"></div></div>
+    </section>
+    <section class="zs-datos panel" aria-label="Tu práctica">
+      <div class="zs-meta" aria-label="Meta: 1 de 3 pelotas">
+        <span class="zs-meta__etq" aria-hidden="true">Meta</span>
+        <ol class="zs-meta__pelotas" aria-hidden="true"><li class="is-nueva"><img src="arte/meta-pelota-llena.svg" alt=""></li><li><img src="arte/meta-pelota-vacia.svg" alt=""></li><li><img src="arte/meta-pelota-vacia.svg" alt=""></li></ol>
+        <span class="zs-meta__texto" aria-hidden="true">1 de 3 pelotas</span>
+      </div>
+      <p class="zs-premio"><span class="zs-premio__etq">Si cobras ahora</span><span class="zs-premio__valor is-sube"><img src="../ui-kit/icons/ficha.svg" alt="">20 <small>fichas de práctica</small></span></p>
+      <p class="zs-nota-practica">En la práctica no pierdes ni ganas fichas.</p>
+    </section>
+    <div class="zs-acciones"><a class="btn zs-cobrar-sec" href="#b2">Cobrar</a></div>
+  </main>
+</section>
+
+<!-- b) PRÁCTICA · PASO 3 — meta: "fichas de práctica" = minesPayout(20, 3, 1) = 22 (no se pagan) -->
+<section class="pantalla" id="b" aria-label="Práctica, paso 3">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#i1" aria-label="Salir al lobby"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Práctica</span><span class="hud__nivel">Zona de Strike</span></div>
+    <a class="btn btn--fantasma zs-info" href="#g"><span class="zs-info__i" aria-hidden="true">i</span>Probabilidades</a>
+  </header>
+  <main class="zs-juego zs-juego--practica">
+    <div class="zs-aviso">
+      <p class="zs-aviso-practica">Práctica sin fichas: tus 3 primeros toques siempre son pelota.</p>
+      <div class="zs-globo" role="status">
+        <img class="zs-globo__avatar" src="arte/gumersindo-contento.svg" alt="Gumersindo, contento" width="68" height="68">
+        <div class="zs-globo__burbuja"><p class="zs-globo__paso">3 de 3</p><p class="zs-globo__texto">¡Meta! Así se pasa el nivel. Ahora tú decides: cobrar o seguir.</p></div>
+      </div>
+    </div>
+    <section class="zs-tablero" aria-label="Zona de strike, 5 por 5">
+      <div class="zs-marco is-meta"><div class="zs-cuadricula" role="grid" data-tablero="TTTTT TTPTT TTTPT TNTTT TTTTT" data-siguiente="#b2"></div></div>
+    </section>
+    <section class="zs-datos panel" aria-label="Tu práctica">
+      <div class="zs-meta" aria-label="Meta cumplida: 3 de 3 pelotas">
+        <span class="zs-meta__etq" aria-hidden="true">Meta</span>
+        <ol class="zs-meta__pelotas" aria-hidden="true"><li><img src="arte/meta-pelota-llena.svg" alt=""></li><li><img src="arte/meta-pelota-llena.svg" alt=""></li><li class="is-nueva"><img src="arte/meta-pelota-llena.svg" alt=""></li></ol>
+        <span class="zs-meta__texto zs-meta__texto--ok" aria-hidden="true">✓ 3 de 3 pelotas</span>
+      </div>
+      <p class="zs-premio"><span class="zs-premio__etq">Si cobras ahora</span><span class="zs-premio__valor is-sube"><img src="../ui-kit/icons/ficha.svg" alt="">22 <small>fichas de práctica</small></span></p>
+      <p class="zs-nota-practica">En la práctica no pierdes ni ganas fichas.</p>
+    </section>
+    <div class="zs-acciones"><a class="btn btn--cobrar is-latiendo" href="#b2">Cobrar</a></div>
+  </main>
+</section>
+
+<!-- b2) FIN DE LA PRÁCTICA — se revela dónde quedó el ponche; no cambia el saldo; "¡Al Nivel 1!" -->
+<section class="pantalla" id="b2" aria-label="Fin de la práctica">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#i1" aria-label="Salir al lobby"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Práctica</span><span class="hud__nivel">Zona de Strike</span></div>
+    <a class="btn btn--fantasma zs-info" href="#g"><span class="zs-info__i" aria-hidden="true">i</span>Probabilidades</a>
+  </header>
+  <main class="zs-juego">
+    <div class="zs-aviso zs-globo" role="status">
+      <img class="zs-globo__avatar" src="arte/gumersindo-contento.svg" alt="Gumersindo, contento" width="68" height="68">
+      <div class="zs-globo__burbuja"><p class="zs-globo__texto">Así estaba la zona.</p><p class="zs-globo__nota">En el Nivel 1, el ponche puede estar en cualquier casilla.</p></div>
+    </div>
+    <section class="zs-tablero" aria-label="Así estaba la zona">
+      <div class="zs-marco"><div class="zs-cuadricula is-revelado" role="grid" data-tablero="ppppp ppPpp pppPp pPppp pkppp"></div></div>
+    </section>
+    <section class="zs-datos panel" aria-label="Resumen de la práctica">
+      <p class="zs-nota-practica zs-nota-practica--sola">En la práctica no pierdes ni ganas fichas.</p>
+    </section>
+    <div class="zs-acciones">
+      <a class="btn btn--primario btn--grande btn--bloque" href="#c">¡Al Nivel 1!</a>
+      <a class="btn btn--fantasma btn--bloque" href="#a">Repetir práctica</a>
+    </div>
+  </main>
+</section>
+
+<!-- =====================================================================
+     c) RONDA NORMAL · N2 (1 ponche, meta 4) con 2 pelotas — SOLO 2 DATOS (D-23); sin saldo (S-01)
+     ===================================================================== -->
+<section class="pantalla" id="c" aria-label="Ronda normal en juego">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#h" aria-label="Volver al mapa"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Nivel 2</span><span class="hud__nivel">Novato</span></div>
+    <a class="btn btn--fantasma zs-info" href="#g"><span class="zs-info__i" aria-hidden="true">i</span>Probabilidades</a>
+  </header>
+  <main class="zs-juego">
+    <div class="zs-aviso"></div>
+    <section class="zs-tablero" aria-label="Zona de strike, 5 por 5">
+      <div class="zs-marco"><div class="zs-cuadricula" role="grid" data-tablero="TTTTT TPTTT TTPTT TTTFT TTTTT" data-siguiente="#d"></div></div>
+    </section>
+    <section class="zs-datos panel" aria-label="Tu ronda">
+      <div class="zs-meta" aria-label="Meta: 2 de 4 pelotas">
+        <span class="zs-meta__etq" aria-hidden="true">Meta</span>
+        <ol class="zs-meta__pelotas" aria-hidden="true"><li><img src="arte/meta-pelota-llena.svg" alt=""></li><li><img src="arte/meta-pelota-llena.svg" alt=""></li><li><img src="arte/meta-pelota-vacia.svg" alt=""></li><li><img src="arte/meta-pelota-vacia.svg" alt=""></li></ol>
+        <span class="zs-meta__texto" aria-hidden="true">2 de 4 pelotas</span>
+      </div>
+      <p class="zs-premio"><span class="zs-premio__etq">Si cobras ahora</span><span class="zs-premio__valor"><img src="../ui-kit/icons/ficha.svg" alt="">21 <small>fichas</small></span></p>
+    </section>
+    <div class="zs-acciones"><button class="btn zs-cobrar-sec" type="button">Cobrar</button></div>
+  </main>
+</section>
+
+<!-- =====================================================================
+     g) PANEL "ℹ PROBABILIDADES" (D-23, capa de detalle) sobre la pantalla c — cifras del N2
+     ===================================================================== -->
+<div class="zs-modal-fondo" id="g" role="dialog" aria-modal="true" aria-labelledby="t-prob">
+  <div class="zs-modal">
+    <h2 id="t-prob" class="zs-modal__titulo">Probabilidades · Nivel 2</h2>
+    <a class="btn btn--icono btn--fantasma zs-modal__cerrar" href="#c" aria-label="Cerrar"><img class="icono" src="../ui-kit/icons/cerrar.svg" alt=""></a>
+    <p class="zs-regla">Llega a la meta y pasas el nivel.</p>
+    <p class="destacado">Ahora mismo: quedan 23 casillas tapadas; 1 esconde un ponche.<br>Próximo toque: <b>95,65 %</b> de pelota.</p>
+    <p>Superar el nivel (llegar a 4 pelotas): <strong class="texto-premio">84 %</strong> · 2.ª estrella (11): <strong class="texto-premio">56 %</strong> · 3.ª estrella (18): <strong class="texto-premio">28 %</strong>. Entrada: 20 fichas.</p>
+    <table class="zs-tabla">
+      <caption class="sr-only">Fichas, multiplicador y probabilidad de llegar, por pelotas destapadas</caption>
+      <thead><tr><th scope="col">Pelotas</th><th scope="col">Te llevas</th><th scope="col">Mult.</th><th scope="col">Llegar</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>20</td><td>×1,01</td><td>96 %</td></tr>
+        <tr class="actual"><td>2 · ahora</td><td>21</td><td>×1,05</td><td>92 %</td></tr>
+        <tr><td>3</td><td>22</td><td>×1,10</td><td>88 %</td></tr>
+        <tr><td>4 · meta ★</td><td>23</td><td>×1,15</td><td>84 %</td></tr>
+        <tr><td>11 · ★★</td><td>34</td><td>×1,73</td><td>56 %</td></tr>
+        <tr><td>18 · ★★★</td><td>69</td><td>×3,46</td><td>28 %</td></tr>
+      </tbody>
+    </table>
+    <p class="zs-formula"><b>Cómo se calcula:</b> multiplicador = 0,97 × C(25, k) ÷ C(24, k) con k pelotas; te llevas la entrada × el multiplicador, redondeado hacia abajo. «Llegar» es la probabilidad de destapar esas pelotas seguidas desde el primer toque. Las probabilidades son fijas: no cambian según cómo juegues.</p>
+    <div class="zs-modal__enlaces">
+      <a class="btn btn--fantasma" href="#g">Ronda verificable</a>
+      <a class="btn btn--fantasma" href="#a">Repetir la práctica</a>
+    </div>
+    <a class="btn btn--revancha btn--bloque" href="#c">Entendido</a>
+  </div>
+</div>
+
+<!-- =====================================================================
+     d) META ALCANZADA en ronda normal (D-24): N2 con 4 pelotas — minesPayout(20, 4, 1) = 23
+     El sello "¡Nivel superado!" va sobre el tablero y se va solo; el mensaje se queda hasta el siguiente toque.
+     ===================================================================== -->
+<section class="pantalla" id="d" aria-label="Meta alcanzada">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#h" aria-label="Volver al mapa"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Nivel 2</span><span class="hud__nivel">Novato</span></div>
+    <a class="btn btn--fantasma zs-info" href="#g"><span class="zs-info__i" aria-hidden="true">i</span>Probabilidades</a>
+  </header>
+  <main class="zs-juego">
+    <div class="zs-aviso"></div>
+    <section class="zs-tablero" aria-label="Zona de strike, 5 por 5">
+      <div class="zs-pancarta zs-pancarta--sobre" role="status"><img src="arte/pancarta-nivel-superado.svg" alt=""><p class="zs-pancarta__texto">¡Nivel superado!</p></div>
+      <div class="zs-marco is-meta"><div class="zs-cuadricula" role="grid" data-tablero="TTTNT TPTTT TTPTT TTTPT TTTTT" data-siguiente="#e"></div></div>
+    </section>
+    <section class="zs-datos panel" aria-label="Tu ronda">
+      <div class="zs-barra-estrella" aria-label="Siguiente estrella: 4 de 11 pelotas. Ya tienes 1 estrella.">
+        <span class="zs-barra-estrella__estrellas" aria-hidden="true"><img src="../ui-kit/icons/estrella.svg" alt=""><img class="vacia" src="../ui-kit/icons/estrella.svg" alt=""><img class="vacia" src="../ui-kit/icons/estrella.svg" alt=""></span>
+        <span class="zs-barra-estrella__texto" aria-hidden="true">Siguiente estrella: <b>4 de 11</b> pelotas</span>
+        <span class="zs-barra-estrella__pista" aria-hidden="true"><span style="--valor:36%"></span></span>
+      </div>
+      <p class="zs-mensaje-meta">¡Nivel superado! Cobra tus fichas o sigue por la estrella.</p>
+      <p class="zs-premio"><span class="zs-premio__etq">Si cobras ahora</span><span class="zs-premio__valor is-sube"><img src="../ui-kit/icons/ficha.svg" alt="">23 <small>fichas</small></span></p>
+    </section>
+    <div class="zs-acciones"><button class="btn btn--cobrar is-latiendo" type="button">Cobrar</button></div>
+  </main>
+</section>
+
+<!-- =====================================================================
+     e) PONCHE DESPUÉS DE LA META (D-24, D-26) → Resultados con el nivel superado.
+     N2: 5 pelotas y ponche en el 6.º toque. Se pierden las 24 fichas de la ronda (minesPayout(20, 5, 1));
+     el nivel y la 1★ se quedan (minesStarsReached(N2, 5) = 1). "+10" y saldo 1.002: PENDIENTE del Director.
+     ===================================================================== -->
+<section class="pantalla" id="e" aria-label="Ponche después de la meta">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#h" aria-label="Volver al mapa"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Nivel 2</span><span class="hud__nivel">Novato</span></div>
+    <span class="chip-fichas" aria-label="1.002 Fichas Parley"><img class="icono" src="../ui-kit/icons/ficha.svg" alt="">1.002</span>
+  </header>
+  <main class="zs-juego zs-juego--resultado">
+    <div class="zs-aviso zs-globo" role="status">
+      <img class="zs-globo__avatar" src="arte/gumersindo-ay.svg" alt="Gumersindo" width="68" height="68">
+      <div class="zs-globo__burbuja"><p class="zs-globo__texto">¡Ponche! El nivel ya es tuyo; las fichas de esta ronda, no.</p></div>
+    </div>
+    <section class="zs-datos zs-resumen panel" aria-label="Resumen de la ronda">
+      <p class="zs-resumen__nivel"><span class="zs-barra-estrella__estrellas" aria-label="1 de 3 estrellas"><img src="../ui-kit/icons/estrella.svg" alt=""><img class="vacia" src="../ui-kit/icons/estrella.svg" alt=""><img class="vacia" src="../ui-kit/icons/estrella.svg" alt=""></span>Nivel 2 superado</p>
+      <p class="zs-resumen__fila"><span>Fichas de esta ronda</span><b class="cero">0</b></p>
+      <p class="zs-resumen__fila"><span>Por tu estrella nueva</span><b>+10</b></p>
+    </section>
+    <section class="zs-tablero zs-tablero--chico" aria-label="Así estaba la zona">
+      <div class="zs-marco"><div class="zs-cuadricula is-revelado" role="grid" data-tablero="pppPp pPpPp ppPpK pppPp ppppp"></div></div>
+      <p class="zs-pie-tablero">Así estaba la zona.</p>
+    </section>
+    <div class="zs-acciones">
+      <a class="btn btn--primario btn--grande btn--bloque" href="#f">Siguiente nivel</a>
+      <div class="zs-fila-sec"><a class="btn btn--revancha" href="#c">Revancha · 20 fichas</a><a class="btn btn--fantasma" href="#h">Mapa</a></div>
+      <div class="zs-enlaces"><a href="#g"><span class="zs-info__i" aria-hidden="true">i</span>Probabilidades</a><a href="#e">Ver detalle</a></div>
+    </div>
+  </main>
+</section>
+
+<!-- =====================================================================
+     f) RESULTADOS · N3 superado con 2★ (cobro con 7 pelotas)
+     minesPayout(20, 7, 2) = 38 · newStarRewards(20, 0, 2) = 20 · saldo 982 + 38 + 20 = 1.040
+     ===================================================================== -->
+<section class="pantalla" id="f" aria-label="Resultados">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#h" aria-label="Volver al mapa"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Nivel 3</span><span class="hud__nivel">Novato</span></div>
+    <span class="chip-fichas" data-saldo aria-label="1.040 Fichas Parley"><img class="icono" src="../ui-kit/icons/ficha.svg" alt=""><span>1.040</span></span>
+  </header>
+  <main class="zs-resultados">
+    <div class="zs-pancarta"><img src="arte/pancarta-nivel-superado.svg" alt=""><p class="zs-pancarta__texto">¡Nivel superado!</p></div>
+    <section class="zs-resultados__premio panel" aria-label="Lo que ganaste">
+      <img class="zs-resultados__sello" src="arte/sello-estrella-2.svg" alt="2 de 3 estrellas">
+      <div class="zs-resultados__cobro">
+        <p>¡Cobraste, mi pana!</p>
+        <p class="grande" data-origen-fichas>38 <small>fichas</small></p>
+        <p>+20 fichas por 2 estrellas nuevas</p>
+        <p class="suave">La 3.ª estrella sale con 13 pelotas.</p>
+      </div>
+    </section>
+    <div class="zs-resultados__botones">
+      <a class="btn btn--primario btn--grande btn--bloque" href="#i2">Siguiente nivel</a>
+      <div class="zs-fila-sec"><a class="btn btn--revancha" href="#c">Revancha · 20 fichas</a><a class="btn btn--fantasma" href="#h">Mapa</a></div>
+      <div class="zs-enlaces"><a href="#g"><span class="zs-info__i" aria-hidden="true">i</span>Probabilidades</a><a href="#f">Ver detalle</a></div>
+    </div>
+    <section class="zs-resultados__zona" aria-labelledby="t-zona-f">
+      <h2 id="t-zona-f">Así estaba la zona</h2>
+      <div class="zs-mini" role="img" aria-label="Tablero revelado: 7 pelotas destapadas, 2 ponches sin destapar y 16 pelotas sin destapar" data-mini="PpppP PPppk pPPpp ppPpp kpppp"></div>
+      <ul class="zs-leyenda">
+        <li><span style="background-image:url('arte/casilla-pelota.svg')"></span>Destapada</li>
+        <li><span style="background-image:url('arte/casilla-pelota-revelada.svg')"></span>Pelota</li>
+        <li><span style="background-image:url('arte/casilla-ponche-revelado.svg')"></span>Ponche</li>
+      </ul>
+    </section>
+  </main>
+</section>
+
+<!-- =====================================================================
+     i2) LOBBY · DESBLOQUEO (D-25): al superar el N3 aparece "¡Nuevo! Misiones"
+     Misiones reales: dailyMissions('2026-11-26')
+     ===================================================================== -->
+<section class="pantalla" id="i2" aria-label="Lobby con Misiones nuevas">
+  <header class="zs-topbar">
+    <img class="zs-topbar__logo" src="../ui-kit/assets/parley-logo.png" alt="Parley.com.ve" width="914" height="287">
+    <span class="chip-fichas" aria-label="1.040 Fichas Parley"><img class="icono" src="../ui-kit/icons/ficha.svg" alt="">1.040</span>
+    <a class="btn btn--icono btn--fantasma" href="#i2" aria-label="Ajustes"><img class="icono" src="../ui-kit/icons/ajustes.svg" alt=""></a>
+  </header>
+  <main class="zs-lobby">
+    <section class="zs-nuevo" aria-labelledby="t-nuevo">
+      <img src="../ui-kit/icons/trofeo.svg" alt="">
+      <div>
+        <h2 id="t-nuevo"><span class="etiqueta etiqueta--nuevo">¡Nuevo!</span> Misiones</h2>
+        <p>Cada día tienes 3 misiones: cúmplelas y ganas fichas extra.</p>
+      </div>
+      <a class="btn btn--cobrar btn--bloque" href="#misiones-i2">Ver mis misiones</a>
+    </section>
+    <section class="zs-hero panel" aria-labelledby="t-i2">
+      <h1 id="t-i2" class="texto-logo">Mini Juegos con Grandes Premios</h1>
+      <div class="zs-hero__datos"><span class="zs-dato"><img src="../ui-kit/icons/estrella.svg" alt=""><b>4</b> estrellas</span></div>
+    </section>
+    <section class="zs-juegos" aria-labelledby="t-juegos2">
+      <h2 id="t-juegos2">Elige tu juego</h2>
+      <div class="zs-juegos__lista">
+        <article class="tarjeta-juego">
+          <div class="tarjeta-juego__arte tarjeta-juego__arte--strike"><img src="../ui-kit/icons/pelota.svg" alt=""></div>
+          <div class="tarjeta-juego__cuerpo">
+            <h3 class="tarjeta-juego__titulo">Zona de Strike</h3>
+            <div class="tarjeta-juego__meta"><span class="etiqueta">Nivel 4 · Novato</span><span class="etiqueta"><img src="../ui-kit/icons/estrella.svg" alt="">4 de 90</span></div>
+            <a class="btn btn--primario btn--bloque" href="#h">Jugar</a>
+          </div>
+        </article>
+        <article class="tarjeta-juego tarjeta-juego--pronto">
+          <div class="tarjeta-juego__arte tarjeta-juego__arte--palco"><img src="../ui-kit/icons/palco.svg" alt=""></div>
+          <div class="tarjeta-juego__cuerpo"><h3 class="tarjeta-juego__titulo">Subida al Palco</h3><p class="zs-pronto">Muy pronto</p></div>
+        </article>
+        <article class="tarjeta-juego tarjeta-juego--pronto">
+          <div class="tarjeta-juego__arte tarjeta-juego__arte--derby"><img src="../ui-kit/icons/bate.svg" alt=""></div>
+          <div class="tarjeta-juego__cuerpo"><h3 class="tarjeta-juego__titulo">Derby de Jonrones</h3><p class="zs-pronto">Muy pronto</p></div>
+        </article>
+      </div>
+    </section>
+    <section class="panel" id="misiones-i2" aria-labelledby="t-mis">
+      <h2 id="t-mis" class="panel__titulo"><img class="icono" src="../ui-kit/icons/check.svg" alt="">Misiones de hoy</h2>
+      <div class="lista">
+        <div class="mision"><img class="mision__icono" src="../ui-kit/icons/pelota.svg" alt=""><div class="mision__texto"><span class="mision__titulo">Cobra 3 veces en Zona de Strike</span><span class="mision__progreso">0 de 3</span></div><span class="mision__premio"><img src="../ui-kit/icons/ficha.svg" alt="">+25</span></div>
+        <div class="mision"><img class="mision__icono" src="../ui-kit/icons/trofeo.svg" alt=""><div class="mision__texto"><span class="mision__titulo">Juega una ronda de cada juego</span><span class="mision__progreso">0 de 3</span></div><span class="mision__premio"><img src="../ui-kit/icons/ficha.svg" alt="">+25</span></div>
+        <div class="mision"><img class="mision__icono" src="../ui-kit/icons/bate.svg" alt=""><div class="mision__texto"><span class="mision__titulo">Conecta 10 jonrones en el Derby</span><span class="mision__progreso">0 de 10</span></div><span class="mision__premio"><img src="../ui-kit/icons/ficha.svg" alt="">+30</span></div>
+      </div>
+    </section>
+  </main>
+  <footer class="zs-pie">
+    <span class="zs-sello-18" aria-label="Solo mayores de 18 años">+18</span>
+    <p>Juego gratuito con premios promocionales DEMO. Las Fichas Parley no se compran ni se cambian por dinero.</p>
+    <nav aria-label="Juego responsable"><a href="#i2">Juego responsable</a><a href="#i2">Bases de los premios</a></nav>
+  </footer>
+</section>
+
+<!-- =====================================================================
+     h) MAPA DE NIVELES · 30 niveles, 4 tramos (MINES_TIERS / MINES_LEVELS / ECONOMY.entryCost)
+     Estado: N1 1★, N2 1★, N3 2★, N4 abierto, N5–N30 con candado. Lo genera el script (data-mapa).
+     ===================================================================== -->
+<section class="pantalla" id="h" aria-label="Mapa de niveles">
+  <header class="hud">
+    <a class="btn btn--icono btn--fantasma" href="#i2" aria-label="Volver al lobby"><span class="flecha" aria-hidden="true">‹</span></a>
+    <div class="hud__centro"><span class="hud__juego">Zona de Strike</span><span class="hud__nivel">Mapa de niveles</span></div>
+    <span class="chip-fichas" aria-label="1.040 Fichas Parley"><img class="icono" src="../ui-kit/icons/ficha.svg" alt="">1.040</span>
+  </header>
+  <main class="zs-mapa" data-mapa="1,1,2">
+    <div class="zs-mapa__resumen panel">
+      <span class="total" aria-label="4 de 90 estrellas"><img src="../ui-kit/icons/estrella.svg" alt="">4 / 90</span>
+      <a class="btn btn--primario" href="#c">Jugar Nivel 4</a>
+    </div>
+  </main>
+</section>
+
+<script>
+(() => {
+  'use strict';
+  const captura = new URLSearchParams(location.search).has('captura');
+  if (captura) document.documentElement.classList.add('captura');
+  const reducir = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reducir-movimiento');
+
+  // --- Tableros: T tapada · F tapada con foco (vitrina) · P pelota · N pelota recién destapada · K ponche
+  //     p pelota sin destapar (revelado final) · k ponche sin destapar (revelado final)
+  const CLASE = { T: 'tapada', F: 'tapada is-focus', P: 'pelota', N: 'pelota is-nueva', K: 'ponche', p: 'pelota-rev', k: 'ponche-rev' };
+  const NOMBRE = { T: 'tapada', F: 'tapada', P: 'pelota', N: 'pelota', K: 'ponche', p: 'pelota sin destapar', k: 'ponche sin destapar' };
+  document.querySelectorAll('[data-tablero]').forEach((grid) => {
+    let primero = true;
+    grid.dataset.tablero.replace(/\s/g, '').split('').forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'zs-casilla zs-casilla--' + CLASE[c];
+      b.style.setProperty('--i', i);
+      b.setAttribute('role', 'gridcell');
+      b.setAttribute('aria-label', `Fila ${Math.floor(i / 5) + 1}, columna ${(i % 5) + 1}, ${NOMBRE[c]}`);
+      const tapada = c === 'T' || c === 'F';
+      if (!tapada) b.disabled = true;
+      b.tabIndex = tapada && primero ? 0 : -1;
+      if (tapada) primero = false;
+      if (tapada && grid.dataset.siguiente) b.addEventListener('click', () => { location.hash = grid.dataset.siguiente; });
+      grid.append(b);
+    });
+    // Teclado: flechas mueven el foco dentro del tablero (roving tabindex)
+    grid.addEventListener('keydown', (ev) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 }[ev.key];
+      if (!d) return;
+      const btns = [...grid.children];
+      const j = btns.indexOf(document.activeElement);
+      const k = Math.min(24, Math.max(0, j + d));
+      if (j >= 0) { ev.preventDefault(); btns[j].tabIndex = -1; btns[k].tabIndex = 0; btns[k].focus(); }
+    });
+  });
+  document.querySelectorAll('[data-mini]').forEach((m) => {
+    m.dataset.mini.replace(/\s/g, '').split('').forEach((c) => { const s = document.createElement('span'); s.className = c; m.append(s); });
+  });
+
+  // --- Mapa: 30 niveles en 4 tramos (MINES_TIERS de src/rules/levels.js; entradas de ECONOMY.entryCost.mines)
+  const TRAMOS = [['Novato', 1, 5, 20], ['Doble A', 6, 12, 40], ['Triple A', 13, 20, 60], ['Grandes Ligas', 21, 30, 100]];
+  document.querySelectorAll('[data-mapa]').forEach((mapa) => {
+    const estrellas = mapa.dataset.mapa.split(',').map(Number);
+    const actual = estrellas.length + 1;
+    const est = (n) => [0, 1, 2].map((i) => `<img ${i < n ? '' : 'class="vacia" '}src="../ui-kit/icons/estrella.svg" alt="">`).join('');
+    for (const [nombre, desde, hasta, entrada] of TRAMOS) {
+      const sec = document.createElement('section');
+      sec.className = 'zs-tramo panel' + (desde <= actual ? '' : ' zs-tramo--cerrado');
+      sec.setAttribute('aria-label', nombre);
+      let items = '';
+      for (let n = desde; n <= hasta; n++) {
+        if (n < actual) {
+          items += `<li class="zs-nodo zs-nodo--superado"><a class="zs-nodo__num" href="#c" aria-label="Nivel ${n}, superado, ${estrellas[n - 1]} de 3 estrellas">${n}</a><span class="zs-nodo__estrellas" aria-hidden="true">${est(estrellas[n - 1])}</span></li>`;
+        } else if (n === actual) {
+          items += `<li class="zs-nodo zs-nodo--actual"><a class="zs-nodo__num" href="#c" aria-label="Nivel ${n}, abierto: juega ahora">${n}</a><span class="zs-nodo__etq">¡Juega!</span></li>`;
+        } else {
+          items += `<li class="zs-nodo zs-nodo--cerrado"><span class="zs-nodo__num" role="img" aria-label="Nivel ${n}, con candado"><img src="../ui-kit/icons/candado.svg" alt=""></span><span class="zs-nodo__etq">${n}</span></li>`;
+        }
+      }
+      sec.innerHTML = `<div class="zs-tramo__cabecera"><h2>${nombre}</h2><p>Niveles ${desde}–${hasta} · entrada ${entrada} fichas</p></div><ol class="zs-niveles">${items}</ol>`;
+      mapa.append(sec);
+    }
+    const ley = document.createElement('ul');
+    ley.className = 'zs-leyenda-mapa';
+    ley.innerHTML = '<li><i style="background:#53CC55"></i>Superado</li><li><i style="background:#F5E525"></i>Abierto</li><li><i style="background:#2A3358;border-style:dashed"></i>Con candado: supera el anterior</li>';
+    mapa.append(ley);
+  });
+
+  // --- Cobro: en Resultados las fichas vuelan al saldo (versión "reducir movimiento": sin vuelo, solo pop de la cifra)
+  function volarFichas(desde, hasta, n, alTerminar) {
+    if (reducir()) { alTerminar(); return; }
+    const a = desde.getBoundingClientRect(), b = hasta.getBoundingClientRect();
+    const x0 = a.left + 24, y0 = a.top + a.height / 2 - 13;
+    const x1 = b.left + 18, y1 = b.top + b.height / 2 - 13;
+    let quedan = n;
+    for (let i = 0; i < n; i++) {
+      const img = document.createElement('img');
+      img.src = 'arte/ficha-particula.svg'; img.alt = ''; img.className = 'zs-particula';
+      document.body.append(img);
+      const dx = (Math.random() - 0.5) * 120, dy = -40 - Math.random() * 80;
+      const anim = img.animate([
+        { transform: `translate(${x0}px, ${y0}px) scale(0.6)`, opacity: 0 },
+        { transform: `translate(${x0 + dx}px, ${y0 + dy}px) scale(1.1)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(${x1}px, ${y1}px) scale(0.7)`, opacity: 1 },
+      ], { duration: 650, delay: i * 35, easing: 'cubic-bezier(0.55, 0, 1, 0.45)', fill: 'both' });
+      anim.onfinish = () => { img.remove(); if (--quedan === 0) alTerminar(); };
+    }
+  }
+  function celebrarCobro() {
+    const chip = document.querySelector('#f [data-saldo]');
+    const origen = document.querySelector('#f [data-origen-fichas]');
+    volarFichas(origen, chip, 10, () => { chip.classList.remove('is-recibe'); void chip.offsetWidth; chip.classList.add('is-recibe'); });
+  }
+
+  // --- Navegación por #pantalla (g es el panel de probabilidades sobre la pantalla c)
+  const IDS = ['i1', 'a', 'a2', 'b', 'b2', 'c', 'g', 'd', 'e', 'f', 'i2', 'h'];
+  function mostrar() {
+    let id = location.hash.slice(1);
+    const aMisiones = id === 'misiones-i2';
+    if (aMisiones) id = 'i2';
+    if (!IDS.includes(id)) id = 'i1';
+    const fondo = id === 'g' ? 'c' : id;
+    document.querySelectorAll('.pantalla').forEach((p) => p.classList.toggle('is-activa', p.id === fondo));
+    document.getElementById('g').classList.toggle('is-activa', id === 'g');
+    document.querySelectorAll('.maqueta-barra a').forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + id)));
+    if (aMisiones) document.getElementById('misiones-i2').scrollIntoView();
+    else window.scrollTo(0, 0);
+    if (id === 'f' && !captura) setTimeout(celebrarCobro, 350);
+  }
+  addEventListener('hashchange', mostrar);
+  addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && location.hash === '#g') location.hash = '#c'; });
+  mostrar();
+})();
+</script>
+</body>
+</html>

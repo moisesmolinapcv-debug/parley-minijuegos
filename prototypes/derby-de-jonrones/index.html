@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Derby de Jonrones · prototipo en gris del timing</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="Escena del derby: lanzador al fondo, plato al frente"></canvas>
+
+    <div id="hud" aria-live="off">
+      <div id="hud-round">
+        <div class="outs"><span class="outs-label">Outs</span><span id="outs" role="img" aria-label=""></span></div>
+        <div id="goal"></div>
+      </div>
+      <div id="notice" hidden>Práctica: lanzamientos lentos y sin fichas</div>
+    </div>
+
+    <div id="bubble" hidden>
+      <img src="../../src/assets/zona-de-strike/gumersindo-neutral.svg" alt="Gumersindo" width="56" height="56">
+      <p id="bubble-text"></p>
+    </div>
+
+    <div id="result" aria-live="assertive"><div id="result-word"></div><div id="result-sub"></div></div>
+
+    <div id="timing" aria-hidden="true">
+      <div id="track"><div id="mark"></div></div>
+      <div id="timing-word"></div>
+    </div>
+
+    <pre id="debug" hidden></pre>
+
+    <div id="overlay" hidden>
+      <div class="panel">
+        <h1 id="ov-title"></h1>
+        <p id="ov-text"></p>
+        <div id="chips" role="group" aria-label="Lanzador de la ronda"></div>
+        <button id="primary" type="button"></button>
+        <button id="secondary" type="button" hidden></button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
