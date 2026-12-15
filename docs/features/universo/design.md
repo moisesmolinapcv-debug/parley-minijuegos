@@ -1,6 +1,6 @@
 # Universo ficticio
 
-**Status:** designed · **Updated:** 2026-11-26 (v0.3) · [GDD](../../GDD.md)
+**Status:** implemented · **Updated:** 2026-12-15 (v0.4, D-39) · [Implementation](implementation.md) · [Testing](testing.md) · [GDD](../../GDD.md)
 
 Es el mundo inventado donde ocurren los tres juegos: una liga de béisbol criolla, con equipos, ciudades, estadios, mascotas, lanzadores, narrador y rivales del ranking que **no existen**. Le da al proyecto su humor y su identidad venezolana sin tocar ninguna marca, equipo, estadio ni pelotero real (D-11). Es un feature de contenido: los juegos toman de aquí sus nombres y personajes. Sirve al pilar *Estadio criollo, universo inventado*.
 
@@ -113,3 +113,4 @@ Son apodos de fanáticos inventados y siempre se muestran con la etiqueta **SIMU
 - 2026-11-23: diseñado (primer borrador de D1-Docs).
 - 2026-11-23 (v0.2): liga y equipos aprobados (D-16); se quita el personaje del coach de Zona de Strike porque el juego no tiene ayudas.
 - 2026-11-26 (v0.3): Gumersindo pasa a ser también el guía de la práctica de Zona de Strike (D-22), con sus frases como texto (D-27).
+- 2026-12-15 (v0.4): estado `implemented`; los 16 rivales ficticios del ranking (`SIMULATED_RIVALS`) unificados con `RANKING.rivals = 16` (D-39) y todos los textos/frases integrados en producción (`src/platform/universe.js`, `src/rules/ranking.js`, `src/rules/derby-players.js`).

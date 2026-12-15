@@ -1,13 +1,29 @@
 // page-audit.mjs — Auditoría que se ejecuta DENTRO de la página (se envía como texto por CDP).
-// Mide: scroll horizontal, tamaño mínimo de texto, objetivos táctiles y contraste WCAG 2.x.
+// Mide: scroll horizontal, overflow horizontal interno, colisiones de cajas, columnas de texto
+// colapsadas, tamaño mínimo de texto, objetivos táctiles y contraste WCAG 2.x.
 // Contraste: el fondo efectivo se compone capa a capa desde <html> hasta el elemento, usando
 // background-color y TODOS los colores de los degradados (peor caso), y la opacidad acumulada.
+
+export const MOBILE_VIEWPORTS = [[320, 568], [360, 740], [375, 667]];
+export const QA_VIEWPORTS = [[320, 568], [360, 740], [768, 1024], [1920, 1080]];
+
+export function collectAuditIssues(a) {
+  const issues = [];
+  if (a.horizontalScroll) issues.push(`scroll horizontal (${a.scrollWidth}px)`);
+  if (a.internalOverflow?.length) issues.push(`overflow interno: ${a.internalOverflow.slice(0, 3).join(' | ')}`);
+  if (a.overlaps?.length) issues.push(`colisiones: ${a.overlaps.slice(0, 3).join(' | ')}`);
+  if (a.collapsedText?.length) issues.push(`texto colapsado: ${a.collapsedText.slice(0, 3).join(' | ')}`);
+  if (a.smallText?.length) issues.push(`texto < 16px: ${a.smallText.slice(0, 3).join(' | ')}`);
+  if (a.smallTargets?.length) issues.push(`objetivos < 44px: ${a.smallTargets.slice(0, 4).join(' | ')}`);
+  if (a.lowContrast?.length) issues.push(`contraste: ${a.lowContrast.slice(0, 3).join(' | ')}`);
+  return issues;
+}
 
 export function pageAudit({ minFont = 16, minTarget = 44, minContrast = 4.5 } = {}) {
   const parse = (s) => {
     const m = s.match(/rgba?\(([^)]+)\)/);
     if (!m) return null;
-    const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
     return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
   };
   const colorsIn = (img) => (img.match(/rgba?\([^)]+\)/g) ?? []).map(parse);
@@ -44,13 +60,53 @@ export function pageAudit({ minFont = 16, minTarget = 44, minContrast = 4.5 } = 
     if (r.width === 0 || r.height === 0) return false;
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none') return false;
-    // .sr-only (1×1 recortado)
+    // .sr-only / ocultos visualmente
     if (r.width <= 1 && r.height <= 1) return false;
     if (cs.clip === 'rect(0px, 0px, 0px, 0px)') return false;
+    if (cs.clipPath === 'inset(50%)') return false;
     return true;
   };
   const inSrOnly = (el) => Boolean(el.closest('.sr-only'));
   const inertOrHidden = (el) => Boolean(el.closest('[inert], [aria-hidden="true"], [hidden]'));
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'TITLE', 'OPTION']);
+  const isSvgOrMeta = (el) => el instanceof SVGElement || SKIP_TAGS.has(el.tagName);
+  const elLabel = (el, textOverride) => {
+    const cls = el.className && typeof el.className === 'string' && el.className.trim()
+      ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.')
+      : '';
+    const txt = (textOverride ?? el.getAttribute('aria-label') ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 35);
+    return `${el.tagName.toLowerCase()}${cls}${txt ? ` "${txt}"` : ''}`;
+  };
+  const modalLayer = (el) => el.closest('[role="dialog"], .zs-modal, .modal');
+  const clippedRect = (el) => {
+    const r0 = el.getBoundingClientRect();
+    let left = r0.left, top = r0.top, right = r0.right, bottom = r0.bottom;
+    const cs0 = getComputedStyle(el);
+    if (cs0.position !== 'fixed') {
+      const stopAt = modalLayer(el) || document.body;
+      for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+        const pcs = getComputedStyle(p);
+        if (pcs.overflowX !== 'visible' || pcs.overflowY !== 'visible') {
+          const pr = p.getBoundingClientRect();
+          if (pcs.overflowX !== 'visible') {
+            left = Math.max(left, pr.left);
+            right = Math.min(right, pr.right);
+          }
+          if (pcs.overflowY !== 'visible') {
+            top = Math.max(top, pr.top);
+            bottom = Math.min(bottom, pr.bottom);
+          }
+        }
+        if (p === stopAt || pcs.position === 'fixed') break;
+      }
+    }
+    return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  };
+  const rectOverlap = (a, b, pad = 2) => {
+    const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return ox > pad && oy > pad;
+  };
 
   const backgrounds = (el) => {
     const chain = [];
@@ -82,6 +138,9 @@ export function pageAudit({ minFont = 16, minTarget = 44, minContrast = 4.5 } = 
     viewport: [innerWidth, innerHeight],
     scrollWidth: doc.scrollWidth,
     horizontalScroll: doc.scrollWidth > doc.clientWidth + 1,
+    internalOverflow: [],
+    overlaps: [],
+    collapsedText: [],
     smallText: [],
     smallTargets: [],
     lowContrast: [],
@@ -91,8 +150,51 @@ export function pageAudit({ minFont = 16, minTarget = 44, minContrast = 4.5 } = 
     targets: 0,
   };
 
-  // Texto: elementos con texto propio visible
   const all = [...document.body.querySelectorAll('*')];
+
+  // Overflow horizontal interno (incluye elementos dentro de overflow: hidden/clip; excluye wrappers marcados e inputs)
+  for (const el of [document.body, ...all]) {
+    if (!el || isSvgOrMeta(el)) continue;
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') continue;
+    if (!isVisible(el) || inSrOnly(el) || inertOrHidden(el)) continue;
+    if (el.closest('[data-qa-scrollable], [data-scrollable], .qa-scrollable')) continue;
+    if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) {
+      const cs = getComputedStyle(el);
+      if (cs.overflowX === 'visible') {
+        const er = el.getBoundingClientRect();
+        const hasOwnText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        const inFlowOverflow = [...el.children].some((c) => {
+          if (!isVisible(c)) return false;
+          const ccs = getComputedStyle(c);
+          if (ccs.position === 'absolute' || ccs.position === 'fixed') return false;
+          if (ccs.transform !== 'none' && c.offsetWidth <= el.clientWidth + 2) return false;
+          return c.getBoundingClientRect().right > er.right + 2;
+        });
+        const exceedsParent = el !== document.body && el.parentElement
+          && er.right > el.parentElement.getBoundingClientRect().right + 2;
+        if (!hasOwnText && !inFlowOverflow && !exceedsParent) continue;
+      }
+      result.internalOverflow.push(`${elLabel(el)} (${el.scrollWidth}>${el.clientWidth})`);
+    }
+  }
+
+  // Columnas de texto verticales colapsadas (width < 40 && height > 120 con texto multipalabra)
+  const collapsedCandidates = [];
+  for (const el of all) {
+    if (isSvgOrMeta(el) || !isVisible(el) || inSrOnly(el) || inertOrHidden(el)) continue;
+    const cs = getComputedStyle(el);
+    if ((cs.writingMode || '').startsWith('vertical')) continue;
+    const r = el.getBoundingClientRect();
+    if (!(r.width > 0 && r.width < 40 && r.height > 120)) continue;
+    const words = (el.innerText || el.textContent || '').trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) collapsedCandidates.push({ el, r });
+  }
+  for (const item of collapsedCandidates) {
+    if (collapsedCandidates.some((other) => other.el !== item.el && item.el.contains(other.el))) continue;
+    result.collapsedText.push(`${elLabel(item.el)} (${Math.round(item.r.width)}×${Math.round(item.r.height)})`);
+  }
+
+  // Texto: elementos con texto propio visible
   for (const el of all) {
     if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'svg', 'SVG', 'TITLE'].includes(el.tagName)) continue;
     const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(' ');
@@ -121,7 +223,8 @@ export function pageAudit({ minFont = 16, minTarget = 44, minContrast = 4.5 } = 
   }
 
   // Objetivos táctiles
-  const targets = document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [role="switch"], [role="button"], summary');
+  const targets = [...document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [role="switch"], [role="button"], summary')];
+  const interactiveBoxes = [];
   for (const el of targets) {
     if (inertOrHidden(el) || inSrOnly(el)) continue;
     const r = el.getBoundingClientRect();
@@ -131,7 +234,64 @@ export function pageAudit({ minFont = 16, minTarget = 44, minContrast = 4.5 } = 
     if (r.width < minTarget - 0.5 || r.height < minTarget - 0.5) {
       result.smallTargets.push(`${el.tagName.toLowerCase()}.${String(el.className).trim().split(/\s+/).join('.')} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(r.width)}×${Math.round(r.height)}`);
     }
+    if (isVisible(el)) {
+      const cr = clippedRect(el);
+      if (cr.width > 2 && cr.height > 2) {
+        interactiveBoxes.push({ el, rect: cr, layer: modalLayer(el), label: elLabel(el) });
+      }
+    }
   }
+
+  // Colisiones entre controles interactivos
+  for (let i = 0; i < interactiveBoxes.length; i++) {
+    const a = interactiveBoxes[i];
+    for (let j = i + 1; j < interactiveBoxes.length; j++) {
+      const b = interactiveBoxes[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (a.layer !== b.layer) continue;
+      if (rectOverlap(a.rect, b.rect, 2)) {
+        result.overlaps.push(`[control] ${a.label} ↔ ${b.label}`);
+      }
+    }
+  }
+
+  // Colisiones entre toasts y encabezados (h1, h2)
+  const toastBoxes = [...document.querySelectorAll('#toasts .toast, .toasts > *, [role="status"].toast')]
+    .filter((el) => isVisible(el) && !inertOrHidden(el) && Number(getComputedStyle(el).opacity) > 0.05)
+    .map((el) => ({ el, rect: clippedRect(el), label: elLabel(el) }))
+    .filter((x) => x.rect.width > 2 && x.rect.height > 2);
+  const headingBoxes = [...document.querySelectorAll('h1, h2')]
+    .filter((el) => isVisible(el) && !inSrOnly(el) && !inertOrHidden(el))
+    .map((el) => ({ el, rect: clippedRect(el), label: elLabel(el) }))
+    .filter((x) => x.rect.width > 2 && x.rect.height > 2);
+  for (const t of toastBoxes) {
+    for (const h of headingBoxes) {
+      if (t.el.contains(h.el) || h.el.contains(t.el)) continue;
+      if (rectOverlap(t.rect, h.rect, 2)) {
+        result.overlaps.push(`[toast-heading] ${t.label} ↔ ${h.label}`);
+      }
+    }
+  }
+
+  // Colisiones entre pancartas/overlays de juego y casillas/puestos interactivos
+  const bannerBoxes = [...document.querySelectorAll('.zs-pancarta, .zs-pancarta--sobre, .ddj-evento, [class*="pancarta"], [class*="banner"], [data-qa-overlay]')]
+    .filter((el) => isVisible(el) && !inSrOnly(el) && !inertOrHidden(el) && Number(getComputedStyle(el).opacity) > 0.05 && (el.textContent.trim() || el.querySelector('img')))
+    .map((el) => ({ el, rect: clippedRect(el), layer: modalLayer(el), label: elLabel(el) }))
+    .filter((x) => x.rect.width > 2 && x.rect.height > 2);
+  const cellBoxes = [...document.querySelectorAll('.zs-casilla:not([disabled]):not([aria-disabled="true"]), .sp-puesto:not([disabled]):not([aria-disabled="true"]), .sp-puesto--tapado')]
+    .filter((el) => isVisible(el) && !inSrOnly(el) && !inertOrHidden(el))
+    .map((el) => ({ el, rect: clippedRect(el), layer: modalLayer(el), label: elLabel(el) }))
+    .filter((x) => x.rect.width > 2 && x.rect.height > 2);
+  for (const b of bannerBoxes) {
+    for (const c of cellBoxes) {
+      if (b.el.contains(c.el) || c.el.contains(b.el)) continue;
+      if (b.layer !== c.layer) continue;
+      if (rectOverlap(b.rect, c.rect, 2)) {
+        result.overlaps.push(`[banner-cell] ${b.label} ↔ ${c.label}`);
+      }
+    }
+  }
+
   if (result.minFontSeen === Infinity) result.minFontSeen = null;
   result.minContrastSeen = result.minContrastSeen === Infinity ? null : Number(result.minContrastSeen.toFixed(2));
   return result;

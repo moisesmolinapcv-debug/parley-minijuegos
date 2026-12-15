@@ -92,7 +92,7 @@
 .ddj-marco {
   position: relative;
   width: 100%;
-  height: clamp(190px, calc(100dvh - 355px), 480px);
+  height: clamp(175px, calc(100dvh - 375px), 480px);
   border-radius: var(--r-xl);
   border: var(--contorno) solid var(--negro-contorno);
   background: var(--parley-azul-noche);
@@ -106,7 +106,7 @@
   box-shadow: 0 0 0 3px var(--parley-amarillo), var(--glow-amarillo), var(--sombra-panel);
 }
 .zs-juego--practica .ddj-marco {
-  height: clamp(148px, calc(100dvh - 490px), 360px);
+  height: clamp(138px, calc(100dvh - 510px), 360px);
 }
 .ddj-canvas {
   display: block;
@@ -238,18 +238,19 @@
 }
 .ddj-pie__meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-2);
+  gap: 2px var(--sp-2);
   min-width: 0;
 }
 .ddj-lanzador-actual {
   font-size: var(--fs-min);
   font-weight: var(--fw-negrita);
   color: var(--blanco);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 .ddj-ultimo-pitch {
   display: inline-flex;
@@ -261,6 +262,7 @@
   white-space: nowrap;
   flex: none;
 }
+.ddj-ultimo-pitch:empty { display: none; }
 .ddj-ultimo-pitch img { width: 22px; height: 22px; }
 
 /* Barra de timing del último toque (palabra + marca, sin cifras) */
@@ -402,12 +404,14 @@
   margin: 0;
   padding: 0;
 }
+.ddj-lanzadores > li { display: flex; }
 .ddj-lanzador {
   position: relative;
   display: grid;
   gap: 6px;
   align-content: start;
   width: 100%;
+  height: 100%;
   min-height: 112px;
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-md);
@@ -729,6 +733,10 @@
 /* ==========================================================================
    6. ADAPTACIONES RESPONSIVAS Y ACCESIBILIDAD
    ========================================================================== */
+.ddj-tabla-mix td:first-child { white-space: normal; }
+.ddj-tabla-mix th:nth-child(2), .ddj-tabla-mix td:nth-child(2) { text-align: center; white-space: nowrap; }
+.ddj-tabla-mix th:last-child, .ddj-tabla-mix td:last-child { text-align: right; white-space: nowrap; }
+
 @media (max-width: 480px) and (max-height: 800px) {
   .ddj-juego {
     gap: 5px;
@@ -739,11 +747,25 @@
     min-height: 40px;
   }
   .ddj-out-bola { width: 22px; height: 22px; }
-  .ddj-marco { height: clamp(190px, calc(100dvh - 355px), 440px); }
-  .zs-juego--practica .ddj-marco { height: clamp(148px, calc(100dvh - 490px), 360px); }
+  .ddj-marco { height: clamp(175px, calc(100dvh - 375px), 440px); }
+  .zs-juego--practica .ddj-marco { height: clamp(138px, calc(100dvh - 510px), 360px); }
   .ddj-batear { min-height: 56px; font-size: var(--fs-lg); }
   .ddj-pie { padding: 4px 8px; gap: 6px; }
   .ddj-lanzadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 359px) {
+  .ddj-juego { padding-inline: 2px; }
+  .ddj-datos { padding: 4px 8px; gap: 4px; }
+  .ddj-out-bola { width: 20px; height: 20px; }
+  .ddj-pie__meta { flex-wrap: wrap; gap: 2px 8px; }
+  .ddj-lanzadores { gap: 6px; }
+  .ddj-lanzador { padding: var(--sp-2); }
+  .ddj-sobre { grid-template-columns: 52px minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-2); }
+  .ddj-sobre__arte { width: 52px; height: 52px; }
+  .ddj-stat { padding: var(--sp-2); }
+  .ddj-tabla-mix th, .ddj-tabla-mix td { padding: 4px 2px; }
+  .ddj-tabla-mix th:first-child, .ddj-tabla-mix td:first-child { padding-left: 0; }
+  .ddj-tabla-mix th:last-child, .ddj-tabla-mix td:last-child { padding-right: 0; }
 }
 
 @media (min-width: 700px) {

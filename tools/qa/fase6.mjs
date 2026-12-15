@@ -108,6 +108,9 @@ async function main() {
       check(a.smallText.length === 0, `[${label} ${vp[0]}×${vp[1]}] texto ≥ 16 px (${a.smallText.length} pequeños)`);
       check(a.smallTargets.length === 0, `[${label} ${vp[0]}×${vp[1]}] targets ≥ 44 px (${a.smallTargets.length} pequeños)`);
       check(a.lowContrast.length === 0, `[${label} ${vp[0]}×${vp[1]}] contraste ≥ 4,5:1 (${a.lowContrast.length} bajos${a.lowContrast.length ? ': ' + a.lowContrast.slice(0, 3).join(', ') : ''})`);
+      check((a.internalOverflow?.length ?? 0) === 0, `[${label} ${vp[0]}×${vp[1]}] 0 overflow interno (${a.internalOverflow?.slice(0, 3).join(' | ') || 'ok'})`);
+      check((a.overlaps?.length ?? 0) === 0, `[${label} ${vp[0]}×${vp[1]}] 0 colisiones (${a.overlaps?.slice(0, 3).join(' | ') || 'ok'})`);
+      check((a.collapsedText?.length ?? 0) === 0, `[${label} ${vp[0]}×${vp[1]}] 0 texto colapsado (${a.collapsedText?.slice(0, 3).join(' | ') || 'ok'})`);
     }
     await setVp(360, 740);
   };
@@ -119,7 +122,7 @@ async function main() {
   const st = unlockEverything(defaultState());
   st.age = 'adult';
   st.profile = { nickname: 'ChamoQA', avatar: 'fanatica-gorra', team: 'cocuyos' };
-  st.wallet.balance = 1200;
+  st.wallet.balance = 2000;
   st.ranking.points = 650;
   st.games.mines.level = 5;
   st.games.mines.tutorialDone = true;
@@ -148,11 +151,13 @@ async function main() {
   check(await waitFor('[data-f6="rewards-catalog"]'), '#/premios renderiza catálogo de premios demo');
   const rwBanner = await ev(`document.querySelector('[data-f6="rewards-banner"]')?.textContent ?? ''`);
   check(/PREMIO DEMO/i.test(rwBanner), 'vitrina muestra banner claro PREMIO DEMO');
-  const firstReward = DEMO_REWARDS[0]; // 400 fichas
+  const firstReward = DEMO_REWARDS[0]; // 1500 fichas (D-39)
   await click(`[data-f6="redeem"][data-reward-id="${firstReward.id}"]`);
+  check(await waitFor('[role="dialog"] .btn--cta'), 'canje abre modal de confirmación (BUG-14)');
+  await click('[role="dialog"] .btn--cta');
   check(await waitFor('[data-f6="latest-receipt"]'), 'canje de premio demo muestra comprobante inmediato');
   const balAfterRedeem = await ev(`JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})).wallet.balance`);
-  check(balAfterRedeem === 1200 - firstReward.costFichas, `canje descuenta exactamente ${firstReward.costFichas} fichas (saldo=${balAfterRedeem})`);
+  check(balAfterRedeem === 2000 - firstReward.costFichas, `canje descuenta exactamente ${firstReward.costFichas} fichas (saldo=${balAfterRedeem})`);
   await auditAllVps('premios');
 
   // Recargar y confirmar persistencia del comprobante

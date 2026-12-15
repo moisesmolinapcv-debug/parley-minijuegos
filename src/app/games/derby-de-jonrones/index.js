@@ -5,6 +5,7 @@ import '../shared/game-shell.css';
 import './ddj.css';
 import { h, fmt } from '../../ui/dom.js';
 import { icon, ICONS } from '../../ui/icons.js';
+import { hasOpenModal } from '../../ui/modal.js';
 import { createDerbyRenderer } from './renderer.js';
 import { createSfx } from './sfx.js';
 import * as L from './logic.js';
@@ -46,6 +47,7 @@ let stage = null;
 let liveBox = null;
 let modalEl = null;
 let modalOpener = null;
+let modalDismiss = null;
 let storage = null;
 let sfx = null;
 let renderer = null;
@@ -101,11 +103,6 @@ function estrellas(n, { cls = '' } = {}) {
   }));
 }
 
-function chipFichas(value) {
-  return h('span', { class: 'chip-fichas', 'data-saldo': '', 'aria-label': `${fmt(value)} Fichas Parley` },
-    icon('ficha'), h('span', { 'data-num': '' }, fmt(value)));
-}
-
 function infoButton(onClick) {
   return h('button', {
     class: 'btn btn--fantasma zs-info',
@@ -113,51 +110,69 @@ function infoButton(onClick) {
     'data-ddj': 'info',
     onclick: onClick,
     'aria-haspopup': 'dialog',
-  }, h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades');
+  }, h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), h('span', { class: 'zs-info__txt' }, 'Probabilidades'));
 }
 
-function setHud({ title, sub, info, chip }) {
+function mapHudButton(onClick) {
+  return h('button', {
+    class: 'btn btn--fantasma zs-hud__mapa',
+    type: 'button',
+    'data-ddj': 'mapa',
+    onclick: onClick,
+  }, 'Mapa');
+}
+
+function setHud({ title, sub, info, map }) {
   fill(hudBox, h('div', { class: 'zs-hud' },
-    h('div', { class: 'zs-hud__titulo' },
-      h('strong', {}, title),
-      sub ? h('span', { class: 'nota' }, sub) : null),
+    h('div', { class: 'hud__centro zs-hud__titulo' },
+      h('span', { class: 'hud__juego' }, title),
+      sub ? h('span', { class: 'hud__nivel' }, sub) : null),
     h('div', { class: 'zs-hud__der' },
-      info ? infoButton(info) : null,
-      chip ? chipFichas(ctx.wallet.balance) : null)));
+      map ? mapHudButton(map) : null,
+      info ? infoButton(info) : null)));
 }
 
 // --- Modales ("ℹ Probabilidades" y Pausa) -------------------------------------------------------
 
 function closeModal() {
   if (!modalEl) return;
+  modalDismiss = null;
   modalEl.classList.remove('is-activa');
   modalEl.replaceChildren();
+  modalEl.onclick = null;
   root?.removeAttribute('inert');
   modalOpener?.focus?.();
   modalOpener = null;
 }
 
+function dismissModal() {
+  const onDismiss = modalDismiss;
+  closeModal();
+  onDismiss?.();
+}
+
 function showModal(title, bodyNodes, { onDismiss = null } = {}) {
   modalOpener = document.activeElement;
-  const close = () => { closeModal(); onDismiss?.(); };
+  modalDismiss = onDismiss;
   const closeBtn = h('button', {
     type: 'button',
     class: 'btn btn--icono btn--fantasma zs-modal__cerrar',
     'aria-label': 'Cerrar',
-    onclick: close,
+    onclick: dismissModal,
   }, icon('cerrar'));
   const dialog = h('div', { class: 'zs-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ddj-m-t' },
     closeBtn,
     h('h2', { id: 'ddj-m-t', class: 'zs-modal__titulo' }, title),
     ...bodyNodes);
   fill(modalEl, dialog);
-  modalEl.onclick = (e) => { if (e.target === modalEl) close(); };
+  modalEl.onclick = (e) => { if (e.target === modalEl) dismissModal(); };
   modalEl.classList.add('is-activa');
   root?.setAttribute('inert', '');
   closeBtn.focus();
 }
 
 function openProbabilities(level) {
+  if (S.screen === 'play' && S.phase === 'flight') return;
   sfx?.unlock();
   sfx?.play('ui');
   const cfg = L.levelConfig(level);
@@ -174,7 +189,7 @@ function openProbabilities(level) {
 
   const starRows = info.stars.map((st) => h('tr', {},
     h('td', {}, `${st.star}★`),
-    h('td', {}, `${st.homeRuns} jonrones`),
+    h('td', {}, plural(st.homeRuns, 'jonrón', 'jonrones')),
     h('td', {}, `${fmt(st.payout)} fichas`)));
 
   const envRows = info.envelopePrizes.map((p) => h('tr', {},
@@ -201,18 +216,21 @@ function openProbabilities(level) {
       h('p', {}, `Ventana perfecta de jonrón: ±${info.perfectWindowMs / 2} ms (${info.perfectWindowMs} ms totales). Tope por ronda: `,
         h('b', {}, `${fmt(info.maxPayout)} fichas`), '.')),
     h('h3', { class: 'zs-modal__sub' }, 'Repertorio publicado'),
-    h('table', { class: 'zs-tabla' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Lanzamiento'), h('th', {}, 'Frecuencia'), h('th', {}, 'Velocidad'))),
-      h('tbody', {}, mixRows)),
+    h('div', { class: 'zs-tabla-wrap', 'data-qa-scrollable': '' },
+      h('table', { class: 'zs-tabla ddj-tabla-mix' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Lanzamiento'), h('th', {}, 'Frecuencia'), h('th', {}, 'Velocidad'))),
+        h('tbody', {}, mixRows))),
     h('h3', { class: 'zs-modal__sub' }, 'Metas y pago por jonrones'),
-    h('table', { class: 'zs-tabla' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Estrellas'), h('th', {}, 'Meta'), h('th', {}, 'Premio'))),
-      h('tbody', {}, starRows)),
-    h('h3', { class: 'zs-modal__sub' }, `Sobre sorpresa (desde ${fmt(info.envelopeScore)} pies de puntaje)`),
+    h('div', { class: 'zs-tabla-wrap', 'data-qa-scrollable': '' },
+      h('table', { class: 'zs-tabla ddj-tabla-mix' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Estrellas'), h('th', {}, 'Meta'), h('th', {}, 'Premio'))),
+        h('tbody', {}, starRows))),
+    h('h3', { class: 'zs-modal__sub' }, `Sobre sorpresa (desde ${fmt(info.envelopeScore)} pts de puntaje)`),
     h('p', { class: 'zs-formula' }, 'Apertura directa sin ruleta. Cosmético repetido = +50 XP.'),
-    h('table', { class: 'zs-tabla' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Contenido'), h('th', {}, 'Probabilidad'))),
-      h('tbody', {}, envRows)),
+    h('div', { class: 'zs-tabla-wrap', 'data-qa-scrollable': '' },
+      h('table', { class: 'zs-tabla ddj-tabla-mix' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Contenido'), h('th', {}, 'Probabilidad'))),
+        h('tbody', {}, envRows))),
     ...verifNodes,
     h('button', { type: 'button', class: 'btn btn--primario', onclick: () => { closeModal(); if (wasPlaying) resumeActivePlay(); } }, 'Entendido'),
   ], { onDismiss: () => { if (wasPlaying) resumeActivePlay(); } });
@@ -238,8 +256,7 @@ function showCard(level = S.selectedLevel) {
   setHud({
     title: needPractice ? 'Derby de Jonrones' : `Lanzador ${level} · ${tier.name}`,
     sub: needPractice ? 'Práctica guiada' : pitcher.team?.name ?? '',
-    info: () => openProbabilities(level),
-    chip: false,
+    map: () => showMap(),
   });
 
   if (needPractice) {
@@ -261,8 +278,7 @@ function showCard(level = S.selectedLevel) {
           'data-ddj': 'practicar',
           onclick: () => startPractice(),
         }, '¡A practicar! · Gratis'),
-        h('div', { class: 'zs-fila-sec' },
-          h('button', { type: 'button', class: 'btn btn--revancha', 'data-ddj': 'mapa', onclick: () => showMap() }, 'Ver 30 lanzadores'),
+        h('div', { class: 'zs-fila-sec zs-fila-sec--una' },
           infoButton(() => openProbabilities(level))))));
     return;
   }
@@ -313,7 +329,7 @@ function showCard(level = S.selectedLevel) {
       h('p', { class: 'zs-regla' }, `Batea ${plural(cfg.goalHomeRuns, 'jonrón', 'jonrones')} antes de los ${cfg.outs} outs y pasas al lanzador.`),
       primaryBtn,
       h('div', { class: 'zs-fila-sec' },
-        h('button', { type: 'button', class: 'btn btn--revancha', 'data-ddj': 'mapa', onclick: () => showMap() }, 'Mapa de lanzadores'),
+        infoButton(() => openProbabilities(level)),
         h('button', { type: 'button', class: 'btn btn--fantasma', 'data-ddj': 'practicar', onclick: () => startPractice() }, 'Práctica')))));
 }
 
@@ -330,8 +346,6 @@ function showMap() {
   setHud({
     title: 'Mapa del Derby',
     sub: '30 lanzadores en 4 tramos',
-    info: () => openProbabilities(S.selectedLevel),
-    chip: false,
   });
 
   const sections = L.DERBY_TIERS.map((tier) => {
@@ -362,7 +376,7 @@ function showMap() {
         h('span', { class: 'ddj-lanzador__equipo' }, st.pitcher.team?.short ?? ''),
         h('div', { class: 'ddj-lanzador__pie' },
           h('span', { class: 'ddj-lanzador__estrellas', 'aria-hidden': 'true' }, estrellas(st.stars)),
-          st.bestFt > 0 ? h('span', { class: 'ddj-lanzador__record' }, `${st.bestFt} ft`) : null)));
+          st.bestFt > 0 ? h('span', { class: 'ddj-lanzador__record' }, `${st.bestFt} pies`) : null)));
       })));
   });
 
@@ -422,13 +436,14 @@ function enterPlay() {
   S.lastTiming = null;
   S.lastPitch = null;
   S.pitchCount = 0;
+  S.pausedFromFlight = false;
+  S.view = L.view(S.record);
 
-  const v = L.view(S.record);
+  const v = S.view;
   setHud({
     title: v.practice ? 'Práctica · Derby' : `Lanzador ${v.cfg.level}`,
     sub: v.practice ? '3 lanzamientos lentos' : v.pitcher.name,
     info: () => openProbabilities(v.cfg.level),
-    chip: false, // D-23: nunca mostrar saldo en ronda
   });
 
   // Contenedores reactivos (sin recrear el canvas en cada swing)
@@ -491,7 +506,7 @@ function enterPlay() {
 
 function updatePlayDom() {
   if (!S?.ui || !S.record) return;
-  const v = L.view(S.record);
+  const v = S.view ?? L.view(S.record);
   const { avisoBox, datosBox, sobreTag, marco, lastPitchEl, timingTrack, timingWordEl } = S.ui;
 
   if (v.practice) {
@@ -513,7 +528,7 @@ function updatePlayDom() {
     }));
     const hrLabel = v.goalReached && v.nextStar
       ? `${v.nextStar.star}★: ${v.homeRuns} de ${v.nextStar.target}`
-      : `${v.homeRuns} de ${v.goal} jonrones`;
+      : `${v.homeRuns} de ${plural(v.goal, 'jonrón', 'jonrones')}`;
     fill(datosBox,
       h('div', { class: 'ddj-outs', 'aria-label': `${v.outsLeft} outs restantes` },
         h('span', { class: 'ddj-outs__etq' }, 'Outs'),
@@ -523,14 +538,14 @@ function updatePlayDom() {
     sobreTag.hidden = !v.envelopeEarned;
   }
 
-  // Último pitch y barra de timing (sin ms, D-35)
+  // Último pitch y barra de timing (sin ms, D-35; BUG-09: nunca revelar el próximo pitch antes de lanzarlo)
   if (S.lastPitch) {
     const meta = L.PITCH_TYPES[S.lastPitch.type];
     fill(lastPitchEl,
       h('img', { src: PITCH_ICONS[S.lastPitch.type], alt: '', width: 22, height: 22 }),
       meta?.name ?? S.lastPitch.type);
   } else {
-    fill(lastPitchEl, v.nextPitch ? L.PITCH_TYPES[v.nextPitch.type]?.name ?? '' : '');
+    fill(lastPitchEl);
   }
 
   const winMs = v.practice ? L.DERBY_PRACTICE.perfectWindowMs : v.cfg.perfectWindowMs;
@@ -557,7 +572,7 @@ function updatePlayDom() {
 }
 
 function beginWindup(now, durationMs) {
-  const v = L.view(S.record);
+  const v = S.view ?? L.view(S.record);
   if (v.over) { finishPlay(); return; }
   S.phase = 'windup';
   S.phaseStart = now;
@@ -603,6 +618,7 @@ function resolveCurrentPitch(timingErrorMs, now) {
   const pitch = S.currentPitch;
   const action = L.applySwingAction(S.record, timingErrorMs);
   S.record = action.record;
+  S.view = L.view(S.record);
   L.saveRecord(storage, S.record);
   S.lastPitch = pitch;
   S.lastOutcome = action.outcome;
@@ -657,22 +673,36 @@ function resolveCurrentPitch(timingErrorMs, now) {
 
 function pauseActivePlay() {
   if (S.screen !== 'play' || S.phase === 'paused') return;
+  // BUG-09: pausar en pleno vuelo no permite repetir gratis el mismo lanzamiento
+  if (S.phase === 'flight' && !S.swung) {
+    S.pausedFromFlight = true;
+    resolveCurrentPitch(null, performance.now());
+  } else {
+    S.pausedFromFlight = false;
+  }
   S.phase = 'paused';
   if (S.ui?.campo) S.ui.campo.dataset.ddjPhase = 'paused';
 }
 
 function resumeActivePlay() {
   if (S.screen !== 'play' || S.phase !== 'paused') return;
-  // Al volver de una pausa, el lanzamiento en curso se repite desde la preparación (design.md).
+  S.pausedFromFlight = false;
+  // Al volver de una pausa fuera de vuelo, la preparación vuelve a empezar (design.md).
   beginWindup(performance.now(), WINDUP_MS);
 }
 
-function openPauseModal() {
-  sfx?.unlock();
-  sfx?.play('ui');
+function openPauseModal({ silent = false } = {}) {
+  if (modalEl?.classList.contains('is-activa')) return;
+  if (!silent) {
+    sfx?.unlock();
+    sfx?.play('ui');
+  }
   pauseActivePlay();
+  const note = S.pausedFromFlight
+    ? 'Pausaste con la pelota en vuelo: ese lanzamiento contó como strike cantado.'
+    : 'El lanzamiento en curso se repite desde la preparación al volver.';
   showModal('Pausa', [
-    h('p', {}, 'El lanzamiento en curso se repite desde la preparación al volver.'),
+    h('p', {}, note),
     h('button', { type: 'button', class: 'btn btn--primario', 'data-ddj': 'reanudar', onclick: () => { closeModal(); resumeActivePlay(); } }, 'Seguir bateando'),
     h('button', {
       type: 'button',
@@ -693,7 +723,7 @@ function openPauseModal() {
 
 function tickPlay(now) {
   if (disposed || S.screen !== 'play') return;
-  const v = L.view(S.record);
+  const v = S.view ?? L.view(S.record);
   const winMs = v.practice ? L.DERBY_PRACTICE.perfectWindowMs : v.cfg.perfectWindowMs;
 
   if (S.phase === 'windup') {
@@ -743,6 +773,9 @@ function renderFrame(v, now, extra) {
   if (!renderer) return;
   renderer.render({
     phase: extra.phase,
+    level: v.cfg.level,
+    showSweetSpotFlash: L.showSweetSpotFlash(v.cfg.level, v.practice),
+    cosmetics: ctx.cosmetics?.equipped?.() ?? null,
     tier: v.cfg.tier,
     pitcherAccent: v.pitcher?.team?.color1 ?? null,
     isPractice: v.practice,
@@ -781,7 +814,8 @@ function finishPlay() {
   }
 
   // Liquidar ronda real (una sola vez)
-  const settled = L.settlement(rec);
+  const ownedCosmetics = ctx.cosmetics?.owned?.() ?? [];
+  const settled = L.settlement(rec, { ownedCosmetics });
   if (!rec.settled) {
     const paid = settled.payout > 0 ? ctx.wallet.payout(settled.payout) : 0;
     ctx.xp.add(settled.xp);
@@ -828,8 +862,7 @@ function renderResults(rec, settled) {
   setHud({
     title: settled.sweep ? '¡Barrida!' : settled.passed ? '¡Lanzador superado!' : 'Fin de la ronda',
     sub: `N${rec.level} · ${pitcher.name}`,
-    info: () => openProbabilities(rec.level),
-    chip: false,
+    map: () => { L.clearRecord(storage, 'normal'); showMap(); },
   });
 
   // Sobre instant-win directo (sin ruleta, D-35)
@@ -849,13 +882,15 @@ function renderResults(rec, settled) {
             onclick: () => {
               sfx?.unlock();
               sfx?.play('envelope');
-              const opened = L.openRoundEnvelope(rec);
+              const owned = ctx.cosmetics?.owned?.() ?? [];
+              const opened = L.openRoundEnvelope(rec, { ownedCosmetics: owned });
               S.record = opened.record;
               if (opened.reward.fichas > 0) ctx.wallet.payout(opened.reward.fichas);
               if (opened.reward.xp > 0) ctx.xp.add(opened.reward.xp);
+              if (opened.reward.cosmetic?.id) ctx.cosmetics?.unlock?.(opened.reward.cosmetic.id);
               L.saveRecord(storage, S.record);
               say(`Sobre abierto: ${describeEnvelopeReward(opened.reward)}.`);
-              renderResults(S.record, settled);
+              renderResults(S.record, { ...settled, envelope: opened.reward });
             },
           }, 'Abrir sobre')));
     } else if (settled.envelope) {
@@ -1003,20 +1038,43 @@ export default {
     unsubSettings = ctx.onSettingsChange?.(() => applySettings()) ?? null;
 
     onKey = (e) => {
-      if (disposed) return;
-      if (modalEl?.classList.contains('is-activa')) {
-        if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
+      if (disposed || hasOpenModal()) return;
+      const modalOpen = Boolean(modalEl?.classList.contains('is-activa'));
+      if (modalOpen && e.key === 'Tab') {
+        const f = [...modalEl.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
+        if (f.length) {
+          const first = f[0];
+          const lastEl = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+          else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+        }
         return;
       }
-      if (S.screen === 'play') {
-        if (e.key === ' ' || e.key === 'Enter') {
-          e.preventDefault();
-          handleSwingInput(e.timeStamp);
-        } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
-          e.preventDefault();
-          openPauseModal();
-        }
-      } else if (S.screen === 'results' && (e.key === 'r' || e.key === 'R')) {
+      const interactiveTarget = Boolean(e.target?.closest?.('button:not([data-ddj="batear"]), a[href], input, select, textarea'));
+      const act = L.resolvePlayKeyAction({
+        key: e.key,
+        screen: S.screen,
+        modalOpen,
+        interactiveTarget,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+      });
+      if (!act) return;
+      if (act === 'dismiss-modal') {
+        e.preventDefault();
+        dismissModal();
+      } else if (act === 'info') {
+        if (S.screen === 'play' && S.phase === 'flight') return;
+        e.preventDefault();
+        openProbabilities(S.screen === 'card' ? S.selectedLevel : (S.record?.level ?? S.selectedLevel));
+      } else if (act === 'swing') {
+        e.preventDefault();
+        handleSwingInput(e.timeStamp);
+      } else if (act === 'pause') {
+        e.preventDefault();
+        openPauseModal();
+      } else if (act === 'rematch') {
         e.preventDefault();
         const rec = S.record;
         if (rec?.kind === 'normal' && !L.view(rec).canOpenEnvelope) {
@@ -1025,25 +1083,45 @@ export default {
         }
       }
     };
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true); // en captura: Esc lo gestiona el juego antes que el router
 
     onResize = () => { renderer?.resize(); };
     window.addEventListener('resize', onResize);
 
     onVis = () => {
-      if (document.visibilityState === 'hidden' && S.screen === 'play' && S.phase !== 'paused') {
-        pauseActivePlay();
+      if (L.shouldPauseOnVisibility({
+        visibilityState: document.visibilityState,
+        screen: S.screen,
+        phase: S.phase,
+        modalOpen: Boolean(modalEl?.classList.contains('is-activa')),
+      })) {
+        openPauseModal({ silent: true });
       }
     };
     document.addEventListener('visibilitychange', onVis);
 
-    // Recuperación de ronda guardada (DG-02) o entrada normal
+    // Recuperación de ronda guardada (DG-02 / BUG-05) o entrada directa (S-10 / M4)
     const saved = L.loadRecord(storage, 'normal');
-    if (saved && saved.charged && !L.view(saved).over) {
+    const recovery = L.mountRecoveryAction(saved);
+    if (recovery.clear) L.clearRecord(storage, 'normal');
+    if (recovery.action === 'resume') {
       resumeSavedRound(saved);
+    } else if (recovery.action === 'results') {
+      S.record = saved;
+      S.selectedLevel = saved.level;
+      S.balanceBefore = ctx.wallet.balance;
+      finishPlay();
     } else {
-      if (saved && saved.settled) L.clearRecord(storage, 'normal');
-      showCard(S.selectedLevel);
+      const prac = L.loadRecord(storage, 'practice');
+      if (prac && !L.view(prac).over) {
+        S.record = prac;
+        enterPlay();
+      } else {
+        if (prac) L.clearRecord(storage, 'practice');
+        if (!prog.tutorialDone) startPractice();
+        else if (ctx.initialView === 'map') showMap();
+        else showCard(S.selectedLevel);
+      }
     }
   },
 
@@ -1052,7 +1130,7 @@ export default {
     stopLoop();
     for (const id of timers) clearTimeout(id);
     timers.clear();
-    if (onKey) { document.removeEventListener('keydown', onKey); onKey = null; }
+    if (onKey) { document.removeEventListener('keydown', onKey, true); onKey = null; }
     if (onResize) { window.removeEventListener('resize', onResize); onResize = null; }
     if (onVis) { document.removeEventListener('visibilitychange', onVis); onVis = null; }
     unsubSettings?.();
@@ -1061,6 +1139,6 @@ export default {
     sfx = null;
     host?.replaceChildren();
     host = null; root = null; hudBox = null; stage = null; liveBox = null; modalEl = null;
-    modalOpener = null; storage = null; ctx = null; S = null;
+    modalOpener = null; modalDismiss = null; storage = null; ctx = null; S = null;
   },
 };

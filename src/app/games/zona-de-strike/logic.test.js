@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   newSeed, newRoundRecord, newPracticeRecord, view, applyTap, applyCashout, settlement, practiceSettlement,
   boardFromSeed, parseRecord, saveRecord, loadRecord, clearRecord, safeStorage, levelStates, totalStars,
-  resultText, probabilityRows, nextStar, entryFor, levelConfig, STORAGE_KEYS,
+  resultText, probabilityRows, nextStar, entryFor, levelConfig, STORAGE_KEYS, hasSecuredTarget,
 } from './logic.js';
 import { minesPayout } from '../../../rules/economy.js';
 import { MINES_LEVELS } from '../../../rules/levels.js';
@@ -67,16 +67,30 @@ test('ponche antes de la meta: no pasa el nivel, 0 fichas, 0 estrellas', () => {
   assert.equal(s.payout, 0);
 });
 
-test('ponche DESPUÉS de la meta: el nivel y las estrellas se quedan, las fichas no (D-24, D-26)', () => {
-  const cfg = levelConfig(2);
-  let rec = tapN(fresh(2), cfg.goalPicks);
-  rec = applyTap(rec, strikeCell(rec)).record;
-  const s = settlement(rec);
-  assert.equal(s.outcome, 'ponche-tras-meta');
-  assert.equal(s.passed, true);
-  assert.equal(s.stars, 1);
-  assert.equal(s.payout, 0);
-  assert.equal(s.busted, true);
+test('D-36 ponche DESPUÉS de la meta: N1 conserva nivel y estrellas; N2+ exige cobrar', () => {
+  // N1 tiene Meta Asegurada
+  assert.equal(hasSecuredTarget(1), true);
+  const cfg1 = levelConfig(1);
+  let r1 = tapN(fresh(1), cfg1.goalPicks);
+  r1 = applyTap(r1, strikeCell(r1)).record;
+  const s1 = settlement(r1);
+  assert.equal(s1.outcome, 'ponche-tras-meta');
+  assert.equal(s1.passed, true);
+  assert.equal(s1.stars, 1);
+  assert.equal(s1.payout, 0);
+  assert.equal(s1.busted, true);
+
+  // N2+ exige cobrar en o sobre la meta
+  assert.equal(hasSecuredTarget(2), false);
+  const cfg2 = levelConfig(2);
+  let r2 = tapN(fresh(2), cfg2.goalPicks);
+  r2 = applyTap(r2, strikeCell(r2)).record;
+  const s2 = settlement(r2);
+  assert.equal(s2.outcome, 'ponche');
+  assert.equal(s2.passed, false);
+  assert.equal(s2.stars, 0);
+  assert.equal(s2.payout, 0);
+  assert.equal(view(r2).stars, 0);
 });
 
 test('cobro: el premio sale de minesPayout y la entrada del nivel', () => {

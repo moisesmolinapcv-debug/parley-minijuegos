@@ -5,6 +5,7 @@ import {
   initialStreak, claimDaily, streakReward, dailyRewardTotals, dailyMissions, entryCost, multiplierPayout,
   derbyPayout, newStarRewards, canRecharge, applyRecharge, RANKS, minesPayout, towersPayout,
   ENVELOPE_PRIZES, envelopeEarned, openEnvelope, envelopeFichas, envelopeExpectedEntryMultiple, COSMETICS, buyCosmetic,
+  DERBY_COSMETICS, DERBY_COSMETIC_UNLOCKS, cosmeticById, derbyCosmeticUnlocksForLevel,
   DEMO_PRIZES, redeemDemoPrize, DEMO_REDEEM_MESSAGE, RANKING, RANKING_REWARDS, isoWeek, isoDayOfWeek, weeklyRivals,
   rivalPointsAt, rankingPosition, rankingReward, attemptCharge, freeModeEntryOptions, rankingPointsForRound,
   FREE_FIRST_ATTEMPT, FEATURE_UNLOCKS, FEATURE_IDS, unlockedFeatures, newlyUnlockedFeatures,
@@ -87,7 +88,7 @@ test('misiones diarias: 3 distintas, iguales para todos ese día (semilla = fech
 test('costos de entrada definidos para todos los niveles; la recarga cubre la entrada más cara', () => {
   let max = 0;
   for (const l of [...MINES_LEVELS, ...TOWERS_LEVELS, ...DERBY_LEVELS]) max = Math.max(max, entryCost(l));
-  assert.equal(entryCost(MINES_LEVELS[0]), 20);
+  assert.equal(entryCost(MINES_LEVELS[0]), 30);
   assert.equal(entryCost(TOWERS_LEVELS[24]), 100);
   assert.ok(ECONOMY.recharge.threshold >= max, 'con saldo < umbral debe poderse recargar → nunca bloqueado');
   assert.ok(ECONOMY.recharge.refillTo >= max);
@@ -99,11 +100,11 @@ test('pagos: SIEMPRE truncados (floor), Derby por jonrón del nivel, topes publi
   assert.equal(minesPayout(20, 3, 1), 22); // 20 × 0,97 × 25/22 = 22,045…
   assert.equal(towersPayout(20, 1, 4, 1), 25); // 20 × 0,97 × 4/3 = 25,866…
   assert.equal(minesPayout(100, 5, 20), ECONOMY.payoutCapFichas);
-  assert.equal(derbyPayout(20, 5, DERBY_LEVELS[0]), Math.floor(20 * DERBY_LEVELS[0].homeRunValue * 5 + 1e-9));
+  assert.equal(derbyPayout(30, 5, DERBY_LEVELS[0]), Math.floor(30 * DERBY_LEVELS[0].homeRunValue * 5 + 1e-9));
   assert.equal(multiplierPayout(20, 1.5), 30);
   assert.equal(multiplierPayout(50, 1e6), ECONOMY.payoutCapFichas);
-  assert.equal(derbyPayout(50, 14, DERBY_LEVELS[29]), 75); // tope floor(1,5 × 50)
-  assert.equal(derbyPayout(21, 99, DERBY_LEVELS[29]), 31); // tope floor(1,5 × 21) = 31
+  assert.equal(derbyPayout(50, 14, DERBY_LEVELS[29]), 100); // tope floor(2,0 × 50)
+  assert.equal(derbyPayout(21, 99, DERBY_LEVELS[29]), 42); // tope floor(2,0 × 21) = 42
   assert.equal(derbyPayout(50, 0, DERBY_LEVELS[29]), 0);
   assert.throws(() => derbyPayout(10, 3, {}));
 });
@@ -178,6 +179,11 @@ test('cosméticos y canje DEMO: descuentan fichas; el canje no entrega nada', ()
   assert.equal(d.balance, 5000);
   assert.equal(d.message, DEMO_REDEEM_MESSAGE);
   assert.throws(() => redeemDemoPrize(100, 'gorra-demo'));
+  assert.ok(DERBY_COSMETICS.length >= 4);
+  assert.ok(DERBY_COSMETIC_UNLOCKS.every((u) => cosmeticById(u.id)?.game === 'derby'));
+  assert.deepEqual(derbyCosmeticUnlocksForLevel(0), []);
+  assert.deepEqual(derbyCosmeticUnlocksForLevel(6), ['swing-chispas']);
+  assert.deepEqual(derbyCosmeticUnlocksForLevel(30), ['swing-chispas', 'swing-fuego', 'jonron-fuegos', 'bate-estelar']);
 });
 
 test('semana ISO', () => {
@@ -189,9 +195,10 @@ test('semana ISO', () => {
   assert.equal(isoDayOfWeek('2026-12-06'), 6); // domingo
 });
 
-test('rivales del ranking: 49 curvas fijas por semana, crecientes y sin reaccionar al jugador', () => {
+test('rivales del ranking: 16 curvas fijas por semana, crecientes y sin reaccionar al jugador (D-39)', () => {
+  assert.equal(RANKING.rivals, 16);
   const w = weeklyRivals('2026-W49');
-  assert.equal(w.length, RANKING.rivals);
+  assert.equal(w.length, 16);
   assert.deepEqual(w, weeklyRivals('2026-W49'));
   assert.notDeepEqual(w.map((r) => r.total), weeklyRivals('2026-W50').map((r) => r.total));
   for (const r of w) {
@@ -206,26 +213,29 @@ test('rivales del ranking: 49 curvas fijas por semana, crecientes y sin reaccion
   // el puesto solo compara números: la curva de los rivales no cambia con los puntos del jugador
   const before = JSON.stringify(w);
   assert.equal(rankingPosition(1e9, w), 1);
-  assert.equal(rankingPosition(-1, w), 50);
+  assert.equal(rankingPosition(-1, w), 17);
   assert.equal(JSON.stringify(w), before);
 });
 
-test('recompensas por puesto: cubren del 1 al 50 sin huecos', () => {
-  for (let pos = 1; pos <= 50; pos++) assert.ok(rankingReward(pos).fichas > 0);
+test('recompensas por puesto: cubren del 1 al 17 sin huecos (D-39)', () => {
+  for (let pos = 1; pos <= 17; pos++) assert.ok(rankingReward(pos).fichas > 0);
   assert.equal(rankingReward(1).demoPrize, true);
-  assert.equal(RANKING_REWARDS.at(-1).to, 50);
-  assert.throws(() => rankingReward(51));
+  assert.equal(rankingReward(2).demoPrize, true);
+  assert.equal(rankingReward(3).demoPrize, true);
+  assert.equal(rankingReward(4).demoPrize, false);
+  assert.equal(RANKING_REWARDS.at(-1).to, 17);
+  assert.throws(() => rankingReward(18));
 });
 
-test('tutorial del N1 sin entrada (salvo Zona de Strike, que tiene práctica); Revancha y resto con entrada; modo libre y puntos del ranking', () => {
-  assert.deepEqual({ ...FREE_FIRST_ATTEMPT }, { mines: false, towers: false, derby: true });
-  assert.equal(attemptCharge(MINES_LEVELS[0], { isTutorial: true }), 20); // la práctica sustituye al intento gratis
-  assert.equal(attemptCharge(TOWERS_LEVELS[0], { isTutorial: true }), entryCost(TOWERS_LEVELS[0])); // la práctica (D-32) sustituye al intento gratis
-  assert.equal(attemptCharge(DERBY_LEVELS[0], { isTutorial: true }), 0);
-  assert.equal(attemptCharge(MINES_LEVELS[0]), 20); // Revancha o segundo intento
-  assert.equal(attemptCharge(MINES_LEVELS[5], { isTutorial: true }), 40); // solo el N1 es tutorial
-  assert.deepEqual(freeModeEntryOptions([]), [20]);
-  assert.deepEqual(freeModeEntryOptions(['doble-a', 'triple-a']), [20, 40, 60]);
+test('práctica guiada sustituye al primer intento gratis en los 3 juegos; Revancha y resto con entrada', () => {
+  assert.deepEqual({ ...FREE_FIRST_ATTEMPT }, { mines: false, towers: false, derby: false });
+  assert.equal(attemptCharge(MINES_LEVELS[0], { isTutorial: true }), 30);
+  assert.equal(attemptCharge(TOWERS_LEVELS[0], { isTutorial: true }), entryCost(TOWERS_LEVELS[0]));
+  assert.equal(attemptCharge(DERBY_LEVELS[0], { isTutorial: true }), entryCost(DERBY_LEVELS[0]));
+  assert.equal(attemptCharge(MINES_LEVELS[0]), 30); // Revancha o segundo intento
+  assert.equal(attemptCharge(MINES_LEVELS[5], { isTutorial: true }), 50); // solo el N1 es tutorial
+  assert.deepEqual(freeModeEntryOptions([]), [30]);
+  assert.deepEqual(freeModeEntryOptions(['doble-a', 'triple-a']), [30, 50, 80]);
   assert.equal(rankingPointsForRound(37, 10), 47);
 });
 

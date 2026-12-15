@@ -13,7 +13,8 @@ let uid = 0;
  */
 export function profileForm({ initial = {}, submitLabel, onSubmit }) {
   const n = ++uid;
-  const values = { nickname: initial.nickname ?? '', avatar: initial.avatar ?? AVATARS[0].id, team: initial.team ?? null };
+  const init = initial ?? {};
+  const values = { nickname: init.nickname ?? '', avatar: init.avatar ?? AVATARS[0].id, team: init.team ?? null };
   const errId = `apodo-err-${n}`;
   const helpId = `apodo-ayuda-${n}`;
   const error = h('p', { id: errId, class: 'campo__error', role: 'alert' });

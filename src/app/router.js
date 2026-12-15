@@ -4,21 +4,21 @@
 
 const ROUTES = ['lobby', 'perfil', 'ajustes', 'juego', 'ranking', 'premios', 'equidad'];
 
-/** Convierte un hash en { name, param }. Lo desconocido va al lobby. */
+/** Convierte un hash en { name, param, sub }. Lo desconocido va al lobby. */
 export function parseHash(hash) {
   const clean = String(hash ?? '').replace(/^#\/?/, '').split('?')[0];
-  const [name = '', param = null] = clean.split('/').map((s) => decodeURIComponent(s));
-  if (!ROUTES.includes(name)) return { name: 'lobby', param: null };
-  if (name === 'juego') return { name, param: param || null };
-  return { name, param: param || null };
+  const [name = '', param = null, sub = null] = clean.split('/').map((s) => decodeURIComponent(s));
+  if (!ROUTES.includes(name)) return { name: 'lobby', param: null, sub: null };
+  if (name === 'juego') return { name, param: param || null, sub: sub || null };
+  return { name, param: param || null, sub: null };
 }
 
-export function hrefFor(name, param = null) {
-  return `#/${name}${param ? `/${encodeURIComponent(param)}` : ''}`;
+export function hrefFor(name, param = null, sub = null) {
+  return `#/${name}${param ? `/${encodeURIComponent(param)}` : ''}${param && sub ? `/${encodeURIComponent(sub)}` : ''}`;
 }
 
-export function navigate(name, param = null) {
-  const next = hrefFor(name, param);
+export function navigate(name, param = null, sub = null) {
+  const next = hrefFor(name, param, sub);
   if (location.hash === next) window.dispatchEvent(new HashChangeEvent('hashchange'));
   else location.hash = next;
 }

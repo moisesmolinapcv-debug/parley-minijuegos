@@ -13,10 +13,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchChrome, waitForHttp } from './cdp.mjs';
-import { pageAudit, focusProbe } from './page-audit.mjs';
+import { pageAudit, focusProbe, collectAuditIssues, QA_VIEWPORTS } from './page-audit.mjs';
 import { defaultState } from '../../src/platform/state.js';
 import { unlockEverything } from '../../src/platform/features.js';
-import { boardFromSeed, levelConfig, STORAGE_KEYS } from '../../src/app/games/zona-de-strike/logic.js';
+import { boardFromSeed, levelConfig, entryFor, STORAGE_KEYS } from '../../src/app/games/zona-de-strike/logic.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'tools', 'qa', 'out', 'plataforma'));
@@ -24,7 +24,7 @@ const PORT = Number(process.env.QA_PORT ?? 4173); // no usar 5173 ni 5174
 const CDP_PORT = Number(process.env.QA_CDP_PORT ?? 9333);
 const BASE = `http://127.0.0.1:${PORT}/`;
 const KEY = 'parley-mini-juegos';
-const VIEWPORTS = [[360, 740], [768, 1024], [1920, 1080]];
+const VIEWPORTS = QA_VIEWPORTS;
 mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -125,6 +125,7 @@ const SCREENS = [
   { name: 'lobby-tras-ronda', hash: '#/lobby', state: afterFirstRound() },
   { name: 'lobby', hash: '#/lobby', state: advanced() },
   { name: 'perfil', hash: '#/perfil', state: advanced() },
+  { name: 'perfil-nulo', hash: '#/perfil', state: adult() },
   { name: 'ajustes', hash: '#/ajustes', state: advanced() },
   { name: 'juego', hash: '#/juego/zona-de-strike', state: advanced() },
   { name: 'lobby-pausa', hash: '#/lobby', state: withProfile((x) => { x.pause = { startedAt: Date.now() - 1000, until: Date.now() + 86400000, fromDay: null, option: '24h' }; }) },
@@ -143,13 +144,20 @@ for (const [w, hgt] of VIEWPORTS) {
     const a = await audit(w < 768 ? 16 : 16);
     await shot(`${sc.name}-${w}x${hgt}`);
     summary.push({ screen: sc.name, vp: `${w}×${hgt}`, ...a });
-    const issues = [];
-    if (a.horizontalScroll) issues.push(`scroll horizontal (${a.scrollWidth}px)`);
-    if (a.smallText.length) issues.push(`texto < 16px: ${a.smallText.slice(0, 3).join(' | ')}`);
-    if (a.smallTargets.length) issues.push(`objetivos < 44px: ${a.smallTargets.slice(0, 4).join(' | ')}`);
-    if (a.lowContrast.length) issues.push(`contraste: ${a.lowContrast.slice(0, 3).join(' | ')}`);
+    const issues = collectAuditIssues(a);
     check(issues.length === 0, `${sc.name} @ ${w}×${hgt}: textos=${a.textElements} (mín ${a.minFontSeen}px) · objetivos=${a.targets} · contraste mín ${a.minContrastSeen}:1${issues.length ? ' → ' + issues.join(' ; ') : ''}`);
   }
+}
+
+// Explicit check: #/perfil with profile === null yields 0 console errors across mobile viewports
+log('\n== 1a. #/perfil con profile === null (BUG-01) ==');
+for (const [w, hgt] of [[320, 568], [360, 740]]) {
+  await setViewport(w, hgt);
+  const errsBefore = consoleErrors.length;
+  await open('#/perfil', adult());
+  const errsAfter = consoleErrors.length;
+  const formReady = await evaluate(`Boolean(document.querySelector('h1') && document.querySelector('form input[name="apodo"], form'))`);
+  check(formReady && errsAfter === errsBefore, `#/perfil (profile === null) @ ${w}×${hgt}: formulario renderizado y 0 errores de consola (delta=${errsAfter - errsBefore})`);
 }
 
 // ============================== 1b. Orden del lobby ==============================
@@ -159,17 +167,22 @@ for (const [w, hgt] of VIEWPORTS) {
   await setViewport(w, hgt);
   await open('#/lobby', lobbyState);
   const pos = await evaluate(`(() => {
-    const top = (sel) => { const el = document.querySelector(sel); const r = el.getBoundingClientRect(); return { y: Math.round(r.top + scrollY), x: Math.round(r.left) }; };
-    return { perfil: top('.a-perfil'), racha: top('.a-racha'), juegosTitulo: top('.a-juegos h2'), tarjeta: top('.a-juegos .tarjeta-juego'), misiones: top('.a-misiones'), ranking: top('.a-ranking'), responsable: top('.a-responsable'), pie: top('.pie') };
+    const top = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { y: Math.round(r.top + scrollY), x: Math.round(r.left), w: Math.round(r.width) }; };
+    const cards = [...document.querySelectorAll('.a-juegos .tarjeta-juego')].map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top + scrollY) }; });
+    return { tira: top('.a-tira'), perfil: top('.a-perfil'), racha: top('.a-racha'), juegosTitulo: top('.a-juegos h2'), tarjeta: top('.a-juegos .tarjeta-juego'), cards, misiones: top('.a-misiones'), ranking: top('.a-ranking'), responsable: top('.a-responsable'), pie: top('.pie') };
   })()`);
-  if (w < 1024) {
-    const seq = ['perfil', 'racha', 'juegosTitulo', 'misiones', 'ranking', 'responsable', 'pie'];
+  check(pos.responsable === null, `${w}×${hgt}: sin caja duplicada .a-responsable en el cuerpo del lobby (M3)`);
+  if (w < 768) {
+    const seq = ['tira', 'juegosTitulo', 'perfil', 'racha', 'misiones', 'ranking', 'pie'];
     const ordered = seq.every((k, i) => i === 0 || pos[seq[i - 1]].y < pos[k].y);
-    check(ordered, `${w}×${hgt}: una columna en orden perfil(${pos.perfil.y}) → racha(${pos.racha.y}) → juegos(${pos.juegosTitulo.y}) → misiones(${pos.misiones.y}) → ranking(${pos.ranking.y}) → juego responsable(${pos.responsable.y}) → pie(${pos.pie.y})`);
-    check(pos.juegosTitulo.y <= 2 * hgt && pos.tarjeta.y <= 2 * hgt, `${w}×${hgt}: "Elige tu juego" a ${pos.juegosTitulo.y}px (${(pos.juegosTitulo.y / hgt).toFixed(2)} pantallas) y primera tarjeta a ${pos.tarjeta.y}px (${(pos.tarjeta.y / hgt).toFixed(2)} pantallas); límite ${2 * hgt}px`);
+    check(ordered, `${w}×${hgt}: juegos primero en móvil tira(${pos.tira.y}) → juegos(${pos.juegosTitulo.y}) → perfil(${pos.perfil.y}) → racha(${pos.racha.y}) → misiones(${pos.misiones.y}) → ranking(${pos.ranking.y}) → pie(${pos.pie.y})`);
+    check(pos.juegosTitulo.y <= hgt && pos.tarjeta.y <= hgt, `${w}×${hgt}: juegos visibles en la primera pantalla ("Elige tu juego" a ${pos.juegosTitulo.y}px, 1.ª tarjeta a ${pos.tarjeta.y}px ≤ ${hgt}px)`);
+  } else if (w < 1024) {
+    const cols = new Set(pos.cards.map((c) => c.x)).size;
+    check(cols === 2 && pos.juegosTitulo.y < pos.perfil.y, `${w}×${hgt}: tablet ${cols} columnas de juegos arriba de meta`);
   } else {
-    const cols = new Set([pos.perfil.x, pos.juegosTitulo.x, pos.ranking.x]).size;
-    check(cols === 3 && pos.juegosTitulo.y < pos.misiones.y, `${w}×${hgt}: 3 columnas (x = ${pos.perfil.x} / ${pos.juegosTitulo.x} / ${pos.ranking.x}), juegos arriba de misiones en la columna central`);
+    const cols = new Set(pos.cards.map((c) => c.x)).size;
+    check(cols === 3 && pos.juegosTitulo.y < pos.perfil.y && pos.juegosTitulo.y < pos.ranking.y, `${w}×${hgt}: desktop ${cols} columnas de juegos a ancho completo arriba de .lobby-meta`);
   }
   await s.send('Page.captureScreenshot', { format: 'png' }).then(({ data }) => writeFileSync(join(OUT, `lobby-primera-pantalla-${w}x${hgt}.png`), Buffer.from(data, 'base64')));
 }
@@ -253,10 +266,11 @@ await clickText('.zs-root button', 'Cobrar');
 await sleep(1500);
 await clickText('.zs-root button', '¡Al Nivel 1!');
 await sleep(300);
-await clickText('.zs-root button', '¡A batear! · 20 fichas');
+const E1 = entryFor(1);
+await clickText('.zs-root button', `¡A batear! · ${E1} fichas`);
 await sleep(400);
 const roundRec = await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEYS.round)}))`);
-check(Boolean(roundRec?.charged), 'N1: ronda con fichas empezada (entrada de 20 cobrada)');
+check(Boolean(roundRec?.charged), `N1: ronda con fichas empezada (entrada de ${E1} cobrada)`);
 check(await evaluate(`document.querySelector('.topbar .chip-fichas').offsetParent === null`), 'Durante la ronda la cabecera de la plataforma NO muestra el saldo (D-23)');
 const bSafe = [...Array(25).keys()].filter((c) => !boardFromSeed(roundRec.seed, levelConfig(1).strikes).isStrike[c]);
 for (const c of bSafe.slice(0, 3)) { await evaluate(`document.querySelector('.zs-casilla[data-i="${c}"]').click(); true`); await sleep(340); }
@@ -264,7 +278,7 @@ for (const c of bSafe.slice(0, 3)) { await evaluate(`document.querySelector('.zs
 await reload();
 check(await evaluate(`!!document.querySelector('.zs-juego') && document.querySelector('.topbar .chip-fichas').offsetParent === null`), 'Tras recargar en plena ronda, la ronda se reanuda y el saldo sigue oculto (ctx.round.resume)');
 const stR = await stored();
-check(stR.stats.rounds === 1 && stR.wallet.spent === 20, `La ronda reanudada no se cuenta otra vez (rondas ${stR.stats.rounds}, entradas cobradas ${stR.wallet.spent})`);
+check(stR.stats.rounds === 1 && stR.wallet.spent === E1, `La ronda reanudada no se cuenta otra vez (rondas ${stR.stats.rounds}, entradas cobradas ${stR.wallet.spent})`);
 await clickText('.zs-root button', 'Cobrar');
 await sleep(1200);
 check(await evaluate(`document.querySelector('.topbar .chip-fichas').offsetParent !== null`), 'En Resultados el saldo vuelve a la cabecera');

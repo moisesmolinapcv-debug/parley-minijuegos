@@ -1,11 +1,14 @@
-// mines-result.js — Resultado de una ronda de "Zona de Strike" con estrellas por alcance.
-// D-24 (meta asegurada): al llegar a la meta (goalPicks) el nivel queda superado pase lo que pase;
-//   si después sale ponche se pierden las fichas de la ronda, pero no el nivel.
-// D-26: cada estrella que se alcanza se queda (2★ al llegar a star2Picks y 3★ a star3Picks, aunque
-//   luego salga ponche). Las fichas solo se ganan cobrando (o limpiando el tablero).
-// No cambia ninguna probabilidad, multiplicador ni pago publicado: solo dice qué se conserva.
+// mines-result.js — Resultado de una ronda de "Zona de Strike".
+// D-36: "Meta asegurada" aplica ÚNICAMENTE en el Nivel 1 (`hasSecuredTarget(1) === true`):
+//   al llegar a la meta (goalPicks) en el N1 el nivel queda superado y se conservan las estrellas
+//   alcanzadas aunque luego salga ponche. Desde el Nivel 2 en adelante, el jugador DEBE cobrar
+//   en o por encima de la meta para superar el nivel y conservar estrellas; si sale ponche antes
+//   de cobrar, pierde la ronda (stars: 0, passed: false, payout: 0).
 
 import { minesPayout } from './economy.js';
+import { hasSecuredTarget } from './levels.js';
+
+export { hasSecuredTarget };
 
 function checkLevel(levelCfg) {
   if (levelCfg?.game !== 'mines') throw new TypeError('Se esperaba un nivel de Zona de Strike');
@@ -39,7 +42,9 @@ export function minesRoundResult(levelCfg, round, entry) {
   if (status === 'playing') throw new Error('La ronda no ha terminado');
   if (status !== 'busted' && status !== 'cashed' && status !== 'cleared') throw new Error(`Estado de ronda desconocido: ${status}`);
   if (!Number.isInteger(entry) || entry < 0) throw new RangeError('La entrada debe ser un entero ≥ 0');
-  const stars = minesStarsReached(levelCfg, picks);
-  const payout = status === 'busted' ? 0 : minesPayout(entry, picks, round.m, { factor: round.factor, n: round.board.size });
+  const busted = status === 'busted';
+  const secured = hasSecuredTarget(levelCfg.level);
+  const stars = busted && !secured ? 0 : minesStarsReached(levelCfg, picks);
+  const payout = busted ? 0 : minesPayout(entry, picks, round.m, { factor: round.factor, n: round.board.size });
   return Object.freeze({ stars, passed: stars >= 1, payout });
 }

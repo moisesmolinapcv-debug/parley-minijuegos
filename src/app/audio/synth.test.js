@@ -64,3 +64,39 @@ test('createSynth admite buses, recetas personalizadas y vibrato', () => {
   assert.equal(oscs.length, 2); // oscilador principal + LFO de vibrato
   s.dispose();
 });
+
+test('BUG-17: crowd usa loop=true y buffer de ruido >= 1.5s para no cortarse a los 0.6s', () => {
+  const buffers = [];
+  const sources = [];
+  const fakeParam = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const fakeNode = () => ({ connect(dest) { return dest; }, start() {}, stop() {} });
+  const fakeCtx = () => ({
+    state: 'running',
+    currentTime: 0,
+    sampleRate: 48000,
+    destination: {},
+    createBuffer: (ch, len, sr) => {
+      const data = new Float32Array(len);
+      const buf = { numberOfChannels: ch, length: len, sampleRate: sr, getChannelData: () => data };
+      buffers.push(buf);
+      return buf;
+    },
+    createBufferSource: () => {
+      const src = { ...fakeNode(), buffer: null, loop: false, stopAt: null, stop(t) { this.stopAt = t; } };
+      sources.push(src);
+      return src;
+    },
+    createBiquadFilter: () => ({ ...fakeNode(), type: 'lowpass', Q: fakeParam(), frequency: fakeParam() }),
+    createGain: () => ({ ...fakeNode(), gain: fakeParam() }),
+    close: () => Promise.resolve(),
+  });
+  const s = createSynth({ getSettings: () => settings(), createContext: fakeCtx });
+  s.unlock();
+  assert.equal(s.play('crowd'), true);
+  assert.equal(buffers.length, 1);
+  assert.ok(buffers[0].length >= 48000 * 1.5, `buffer len ${buffers[0].length} < 1.5s`);
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].loop, true);
+  assert.ok(sources[0].stopAt >= 1.4);
+  s.dispose();
+});

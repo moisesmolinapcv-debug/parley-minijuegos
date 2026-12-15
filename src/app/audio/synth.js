@@ -82,7 +82,7 @@ export function createSynth({
 
   function noise() {
     if (noiseBuf) return noiseBuf;
-    const len = Math.floor(ctx.sampleRate * 0.6);
+    const len = Math.floor(ctx.sampleRate * 1.6);
     noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     let seed = noiseSeed >>> 0; // ruido determinista: no necesita Math.random
@@ -120,6 +120,7 @@ export function createSynth({
     const t = ctx.currentTime + at;
     const s = ctx.createBufferSource();
     s.buffer = noise();
+    s.loop = true;
     const fl = ctx.createBiquadFilter();
     fl.type = filter;
     fl.Q.value = q;

@@ -2,6 +2,7 @@
 // Muestra aviso honesto de simulación + PREMIO DEMO, resumen del puesto actual, podio Top 3,
 // tabla completa con fila destacada del jugador y estado amable ante autoexclusión.
 import { h, section, fmt } from '../ui/dom.js';
+import { cosmeticById } from '../../rules/economy.js';
 import { teamById } from '../../platform/universe.js';
 import { hrefFor } from '../router.js';
 import { backButton } from './common.js';
@@ -90,12 +91,25 @@ function renderTable(board) {
         h('span', { class: 'f6-puntos__etq' }, 'pts'))))));
 }
 
+function renderSettlement(settlement) {
+  if (!settlement || !settlement.eligible) return null;
+  const cos = settlement.cosmetic ? cosmeticById(settlement.cosmetic) : null;
+  const extras = [];
+  if (settlement.prizeTitle) extras.push(`${settlement.prizeTitle} (PREMIO DEMO)`);
+  if (cos) extras.push(`Cosmético desbloqueado: ${cos.name}`);
+  return h('section', { class: 'f6-aviso-demo', role: 'status', 'data-f6': 'ranking-settlement' },
+    h('div', { class: 'f6-aviso-demo__fila' },
+      h('span', { class: 'etiqueta-demo' }, 'PREMIO DEMO'),
+      h('strong', {}, `Cierre de ${settlement.weekKey}: Puesto #${settlement.rank}${settlement.division ? ` · ${settlement.division.name}` : ''}`)),
+    h('p', {}, `Recibiste +${fmt(settlement.fichas)} Fichas Parley por tu posición semanal.${extras.length ? ` ${extras.join(' · ')}.` : ''}`));
+}
+
 export function rankingScreen(app) {
   const { platform } = app;
   const heading = h('h1', { tabindex: '-1' }, 'Ranking semanal');
   const bodyEl = h('div', { class: 'f6-ranking' });
 
-  const sec = section(bodyEl, (board) => [
+  const sec = section(bodyEl, ({ board, settlement }) => [
     h('section', { class: 'f6-cabecera', 'aria-label': 'Resumen del ranking semanal' },
       h('img', { class: 'f6-cabecera__arte', src: trofeoSemanal, alt: '', width: 60, height: 60 }),
       h('div', { class: 'f6-cabecera__cuerpo' },
@@ -104,6 +118,7 @@ export function rankingScreen(app) {
         h('div', { class: 'f6-cabecera__etiquetas' },
           h('span', { class: 'etiqueta-sim' }, 'SIMULADO'),
           h('span', { class: 'etiqueta-demo' }, 'PREMIO DEMO')))),
+    renderSettlement(settlement),
     h('div', { class: 'f6-aviso-demo', role: 'note', 'data-f6': 'ranking-disclaimer' },
       h('div', { class: 'f6-aviso-demo__fila' },
         h('span', { class: 'etiqueta-sim' }, 'RIVALES SIMULADOS'),
@@ -119,7 +134,9 @@ export function rankingScreen(app) {
     bodyEl);
 
   function update() {
-    sec.update(platform.ranking.board());
+    const settlement = platform.ranking.lastSettlement();
+    if (settlement && !settlement.seen) platform.ranking.acknowledgeSettlement();
+    sec.update({ board: platform.ranking.board(), settlement });
   }
 
   return { el, title: 'Ranking semanal · Mini Juegos Parley', update, focusTarget: heading };

@@ -3,7 +3,7 @@
 // Contrato público:
 //   createDerbyRenderer(canvas, { getPrefs }) -> { resize(), render(view), destroy() }
 //   PITCH_VISUALS, TIER_THEMES, resolveTier(tier), pitchTrajectoryPoint(t, type, geom, flightMs)
-import { PITCH_TYPES } from '../../../rules/derby.js';
+import { PITCH_TYPES, showSweetSpotFlash } from '../../../rules/derby.js';
 
 const PALETTE = Object.freeze({
   navyDeep: '#00082C',
@@ -698,7 +698,10 @@ function drawTimingRing(ctx, g, view) {
   const isOutcomeNoContact = phase === 'result' && view.outcome
     && (view.outcome.result === 'abanicada' || view.outcome.result === 'strike');
   const showClosing = (phase === 'flight' || isOutcomeNoContact) && t >= 0 && t <= 1.16;
-  const inSweet = showClosing && Math.abs(t - 1) <= sweetHalfNorm;
+  const allowSweetFlash = view.showSweetSpotFlash !== undefined
+    ? Boolean(view.showSweetSpotFlash)
+    : showSweetSpotFlash(view.level ?? 1, view.isPractice);
+  const inSweet = allowSweetFlash && showClosing && Math.abs(t - 1) <= sweetHalfNorm;
 
   ctx.save();
   // 1. Retículo fijo del punto dulce (siempre visible durante el turno)
@@ -898,15 +901,48 @@ function drawBat(ctx, g, view, reduceMotion) {
   const py = plateY + 0.075 * U;
   const len = 0.48 * U;
 
+  const swingFx = view.cosmetics?.['efecto-swing'] ?? null;
+  const isStarBat = view.cosmetics?.bate === 'bate-estelar';
+
   ctx.save();
-  // Estela del swing (solo durante el barrido activo y sin reducir movimiento)
+  // Estela del swing (personalizada según cosmético equipado, D-39; omitida con reduceMotion)
   if (!reduceMotion && rawS > 0.04 && rawS < 0.92) {
-    ctx.strokeStyle = 'rgba(245, 229, 37, 0.28)';
-    ctx.lineWidth = Math.max(10, 0.045 * U);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(px, py, len * 0.76, ang, Math.min(-1.02, ang + 0.65), false);
-    ctx.stroke();
+    if (swingFx === 'swing-fuego') {
+      ctx.strokeStyle = 'rgba(255, 107, 109, 0.44)';
+      ctx.lineWidth = Math.max(13, 0.056 * U);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(px, py, len * 0.76, ang, Math.min(-1.02, ang + 0.72), false);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(245, 229, 37, 0.5)';
+      ctx.lineWidth = Math.max(6, 0.024 * U);
+      ctx.beginPath();
+      ctx.arc(px, py, len * 0.76, ang, Math.min(-1.02, ang + 0.56), false);
+      ctx.stroke();
+    } else if (swingFx === 'swing-chispas') {
+      ctx.strokeStyle = 'rgba(124, 192, 255, 0.36)';
+      ctx.lineWidth = Math.max(10, 0.045 * U);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(px, py, len * 0.76, ang, Math.min(-1.02, ang + 0.65), false);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.yellow;
+      for (let sp = 0; sp < 4; sp++) {
+        const sa = ang + 0.14 * sp;
+        if (sa > -1.02) break;
+        const sr = len * (0.68 + (sp % 2) * 0.14);
+        ctx.beginPath();
+        ctx.arc(px + Math.cos(sa) * sr, py + Math.sin(sa) * sr, Math.max(2, 0.009 * U), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.strokeStyle = 'rgba(245, 229, 37, 0.28)';
+      ctx.lineWidth = Math.max(10, 0.045 * U);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(px, py, len * 0.76, ang, Math.min(-1.02, ang + 0.65), false);
+      ctx.stroke();
+    }
   }
 
   ctx.translate(px, py);
@@ -918,7 +954,7 @@ function drawBat(ctx, g, view, reduceMotion) {
   const barrelW = Math.max(10, 0.036 * U);
 
   // Silueta de bate con contorno negro
-  ctx.fillStyle = PALETTE.wood;
+  ctx.fillStyle = isStarBat ? PALETTE.yellow : PALETTE.wood;
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = Math.max(2, 0.008 * U);
   ctx.lineJoin = 'round';
@@ -934,7 +970,7 @@ function drawBat(ctx, g, view, reduceMotion) {
   ctx.stroke();
 
   // Brillo superior del barril
-  ctx.strokeStyle = PALETTE.woodLight;
+  ctx.strokeStyle = isStarBat ? '#FFFCE0' : PALETTE.woodLight;
   ctx.lineWidth = Math.max(1.5, 0.005 * U);
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -942,12 +978,19 @@ function drawBat(ctx, g, view, reduceMotion) {
   ctx.lineTo(len * 0.88, -barrelW * 0.18);
   ctx.stroke();
 
-  // Cinta roja Parley en el mango
-  ctx.fillStyle = PALETTE.red;
+  if (isStarBat) {
+    ctx.fillStyle = PALETTE.blueElec;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1;
+    drawStar5(ctx, len * 0.68, 0, Math.max(3, barrelW * 0.3));
+  }
+
+  // Cinta del mango
+  ctx.fillStyle = isStarBat ? PALETTE.blueElec : PALETTE.red;
   ctx.fillRect(knobR * 0.8, -handleW * 0.52, gripLen * 0.8, handleW * 1.04);
 
   // Pomo del bate
-  ctx.fillStyle = PALETTE.wood;
+  ctx.fillStyle = isStarBat ? PALETTE.yellow : PALETTE.wood;
   ctx.beginPath();
   ctx.arc(0, 0, knobR, 0, Math.PI * 2);
   ctx.fill();
@@ -955,7 +998,7 @@ function drawBat(ctx, g, view, reduceMotion) {
   ctx.restore();
 }
 
-function drawContactEffects(ctx, g, outcome, pitchType, prefs) {
+function drawContactEffects(ctx, g, outcome, pitchType, prefs, cosmetics = null) {
   const s = clamp(outcome.progress ?? 0, 0, 1);
   const { cx, ballY1, wallTopY, U, W, H } = g;
   const res = outcome.result;
@@ -991,6 +1034,7 @@ function drawContactEffects(ctx, g, outcome, pitchType, prefs) {
 
   // 2. Celebración detrás de la barda en JONRÓN (respeta reduceMotion y reduceFlashes)
   if (res === 'jonron') {
+    const hasFireworks = cosmetics?.celebracion === 'jonron-fuegos';
     if (prefs.reduceMotion || prefs.reduceFlashes) {
       // Estrellas estáticas doradas sobre la barda (sin parpadeo ni explosión)
       ctx.globalAlpha = 0.85 * (1 - clamp((s - 0.78) / 0.22, 0, 1));
@@ -1002,6 +1046,9 @@ function drawContactEffects(ctx, g, outcome, pitchType, prefs) {
         [W * 0.5, wallTopY - H * 0.13],
         [W * 0.72, wallTopY - H * 0.08],
       ];
+      if (hasFireworks) {
+        starPositions.push([W * 0.16, wallTopY - H * 0.12], [W * 0.84, wallTopY - H * 0.12]);
+      }
       for (const [sx, sy] of starPositions) {
         drawStar5(ctx, sx, sy, Math.max(6, 0.024 * U));
       }
@@ -1011,8 +1058,14 @@ function drawContactEffects(ctx, g, outcome, pitchType, prefs) {
         { x: W * 0.26, y: wallTopY - H * 0.11, start: 0.18, color: PALETTE.yellow },
         { x: W * 0.74, y: wallTopY - H * 0.12, start: 0.28, color: PALETTE.green },
       ];
-      if ((outcome.streak ?? 0) >= 2 || outcome.isSweep) {
+      if ((outcome.streak ?? 0) >= 2 || outcome.isSweep || hasFireworks) {
         bursts.push({ x: W * 0.5, y: wallTopY - H * 0.16, start: 0.22, color: PALETTE.redText });
+      }
+      if (hasFireworks) {
+        bursts.push(
+          { x: W * 0.14, y: wallTopY - H * 0.14, start: 0.34, color: '#7CC0FF' },
+          { x: W * 0.86, y: wallTopY - H * 0.15, start: 0.4, color: PALETTE.yellow },
+        );
       }
       for (let bIdx = 0; bIdx < bursts.length; bIdx++) {
         const b = bursts[bIdx];
@@ -1177,7 +1230,7 @@ export function createDerbyRenderer(canvas, { getPrefs } = {}) {
 
     // 5. Efectos de contacto / fuegos detrás de la barda (antes de la pelota de HR para que resalte)
     if (phase === 'result' && outcome) {
-      drawContactEffects(ctx, geom, outcome, pitchType, prefs);
+      drawContactEffects(ctx, geom, outcome, pitchType, prefs, v.cosmetics);
     }
 
     // 6. Pelota y estela diferenciada

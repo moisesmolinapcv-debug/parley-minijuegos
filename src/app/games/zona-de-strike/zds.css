@@ -2,7 +2,7 @@
    La carcasa común (HUD, globo, datos, acciones, resultados, modal y mapa) vive en ../shared/game-shell.css. */
 
 /* ---------- Pelotas de meta ---------- */
-.zs-meta__pelotas { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.zs-meta__pelotas { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .zs-meta__pelotas img { width: 30px; height: 30px; }
 .zs-meta__pelotas .is-nueva img { animation: zs-llenar var(--dur-media) var(--ease-pop) both; }
 @keyframes zs-llenar { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
@@ -87,6 +87,10 @@ html.reducir-movimiento .zs-casilla.is-nueva, html.reducir-movimiento .zs-casill
   .zs-root .zs-juego .zs-tablero { width: min(100%, 260px); }
   .zs-root .zs-juego .zs-marco { padding: 8px; }
   .zs-root .zs-juego .zs-cuadricula { gap: 5px; }
+}
+@media (max-width: 359px) {
+  .zs-root .zs-juego { padding-inline: 2px; }
+  .zs-root .zs-juego .zs-tablero { width: min(100%, 256px); }
 }
 @media (min-width: 900px) {
   .zs-cuadricula { gap: 10px; }

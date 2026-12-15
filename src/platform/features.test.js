@@ -355,7 +355,7 @@ test('migración v1 → v2: las misiones del día con juegos sin jugar se cambia
 test('migración v1 → v2 a través del store: se guarda ya en la versión nueva', () => {
   const KEY = 'parley-mini-juegos';
   const storage = createMemoryStorage({ [KEY]: JSON.stringify(OLD()) });
-  const platform = createPlatform({ storage, now: fakeClock().now });
+  const platform = createPlatform({ storage, now: fakeClock('2026-11-20T10:00:00').now });
   assert.equal(platform.store.status().migratedFrom, 1);
   assert.equal(platform.view().balance, 1234);
   assert.equal(platform.view().features.unlocked.ranking, true);

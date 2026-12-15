@@ -1,6 +1,6 @@
 # Derby de Jonrones
 
-**Status:** designed · **Updated:** 2026-12-11 (v0.5, D-35 y D-36) · [GDD](../../GDD.md) · [Niveles en Balance](../../balance/BALANCE.md#4-derby-de-jonrones--niveles) · [Guía de simplicidad](../simplicidad/design.md)
+**Status:** implemented · **Updated:** 2026-12-15 (v0.6, D-37, D-39) · [Implementation](implementation.md) · [Testing](testing.md) · [GDD](../../GDD.md) · [Niveles en Balance](../../balance/BALANCE.md#4-derby-de-jonrones--niveles) · [Guía de simplicidad](../simplicidad/design.md)
 
 El jugador es el toletero invitado al Derby de la Liga Estelar Parley. Está implementado en producción en **JS + Canvas 2D sin Phaser** (D-35, D-36) en `src/app/games/derby-de-jonrones/` (con `src/rules/derby-{practice,result}.js` y 11 SVGs en `src/assets/derby-de-jonrones/`), conectado en `src/platform/games.js` junto a Zona de Strike y Subida al Palco. Paga la entrada del nivel en Fichas Parley, llega el lanzamiento, **toca para batear** y el *timing* decide si es abanicada, foul, rolata, elevado, hit o **¡JONRÓN!**, con su distancia en pies. Cada nivel es un lanzador rival distinto ([Universo](../universo/design.md#lanzadores-del-derby-niveles-1-a-30)), más rápido y con más lanzamientos que el anterior. Es el único juego de **habilidad pura**: el azar solo ordena los lanzamientos y nunca decide el batazo (DG-04). Es el más "compartible", porque una distancia récord es un orgullo. Sirve a los pilares *Una ronda más, sin trampa* y *Estadio criollo, universo inventado*.
 
@@ -18,7 +18,7 @@ El jugador es el toletero invitado al Derby de la Liga Estelar Parley. Está imp
 7. **Resultados:** en la vista inicial, jonrones, premio en fichas, distancia máxima, estrellas y sobres; el botón principal según el momento ([Simplicidad](#simplicidad)). Puntaje, mejor racha, XP y la lista de lanzamientos, en "Ver detalle".
 
 ## Reglas
-1. Una ronda dura un número fijo de outs, más corto desde D-15 (la cifra está en [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles)). **Todo lo que no sea jonrón cuenta como out**: hit, elevado, rolata, foul, abanicada o strike cantado. La ronda también termina antes, con la celebración "¡Barrida!", si el jugador llega a la meta de 3★.
+1. Una ronda dura un número fijo de **4 outs** (`OUTS_PER_ROUND = 4`, **D-37** sustituye a D-15; la cifra y tiempos viven en [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles)). **Todo lo que no sea jonrón cuenta como out**: hit, elevado, rolata, foul, abanicada o strike cantado. La ronda también termina antes, con la celebración "¡Barrida!", si el jugador llega a la meta de 3★.
 2. Todos los lanzamientos del Derby se pueden batear (es un derby, no un juego): no hay bolas ni boletos.
 3. **Calidad del contacto:** la diferencia entre el toque y el instante ideal cae en una de varias franjas centradas en el contacto. De la más cercana a la más lejana: **perfecta** (jonrón), **línea** (hit), **contacto** (rolata si te adelantaste, elevado si llegaste tarde), **foul** y, más lejos que todas, **abanicada** (el bate no toca la pelota). Si no bateas, es **strike cantado**. El ancho de cada franja por nivel está en [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles).
 4. **Solo cuenta el *timing*.** Todos los lanzamientos llegan a la zona de bateo y se batea tocando en cualquier parte. La elección de zona (alta, media o baja) del Plan §6.3 queda fuera de esta versión porque el modelo de [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles) no la incluye.
@@ -29,18 +29,19 @@ El jugador es el toletero invitado al Derby de la Liga Estelar Parley. Está imp
 8. **Superar el nivel:** conectar la meta de jonrones del nivel antes de agotar los outs. **Estrellas:** 1★ con la meta, y 2★ y 3★ con dos metas de jonrones más altas ([Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles)).
 9. **Progresión:** 30 lanzadores en 4 tramos, cada uno con su repertorio:
 
-   | Tramo | Lanzadores | Repertorio |
+   | Tramo | Lanzadores | Repertorio (D-37) |
    |---|---|---|
-   | Novato | del primero al quinto | Recta |
-   | Doble A | del sexto al duodécimo | Recta y cambio de velocidad |
-   | Triple A | del decimotercero al vigésimo | Lo anterior y la curva |
-   | Grandes Ligas | del vigesimoprimero al trigésimo | Lo anterior y el slider; el splitter entra poco después |
+   | Novato | del primero al quinto | Recta; cambio de velocidad entra desde el 3.º |
+   | Doble A | del sexto al duodécimo | Recta, cambio y curva (desde el 8.º) |
+   | Triple A | del decimotercero al vigésimo | Lo anterior y el slider (desde el 15.º); el splitter entra desde el 18.º |
+   | Grandes Ligas | del vigesimoprimero al trigésimo | Los 5 lanzamientos según la tabla publicada por lanzador |
 
-   La velocidad y las ventanas de cada lanzador están en [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles). El siguiente lanzador se abre con 1★ en el anterior.
-10. **Enseñar antes de exigir** (skill `level-design`): cada lanzamiento nuevo se presenta con una tarjeta "¡Ojo con el cambio!" y entra con poca frecuencia, que crece en los lanzadores siguientes. Cada lanzador tiene un rol (enseñanza, respiro, subida, calentamiento o jefe) y la exigencia sube en dientes de sierra; los roles y frecuencias están en [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles).
-11. **Práctica guiada (D-35, como D-22 y D-31):** antes del Nivel 1 hay una práctica gratis de **3 lanzamientos lentos**, sin fichas y sin outs, con el aviso fijo *"Práctica: lanzamientos lentos y sin fichas"* y **3 indicaciones en texto de Gumersindo**. Sustituye el primer intento gratis del N1 y pone el primer jonrón al alcance en pocos segundos.
+   La velocidad, pesos y ventanas (`76→44 ms`) de cada lanzador están en [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles). El siguiente lanzador se abre con 1★ en el anterior.
+10. **Enseñar antes de exigir** (skill `level-design`): cada lanzamiento nuevo se presenta con una tarjeta "¡Ojo con el cambio!" y entra con poca frecuencia, que crece en los lanzadores siguientes. Cada lanzador tiene un rol (enseñanza, respiro, subida, calentamiento o jefe) y la exigencia sube en dientes de sierra; los roles y frecuencias están en [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles). El destello guía verde en el anillo (`showSweetSpotFlash`) se muestra **solo en la Práctica y en el Nivel 1** (D-37).
+11. **Práctica guiada (D-35, como D-22 y D-31):** antes del Nivel 1 hay una práctica gratis de **3 lanzamientos lentos**, sin fichas y sin outs, con el aviso fijo *"Práctica: lanzamientos lentos y sin fichas"* y **3 indicaciones en texto de Gumersindo**. Sustituye el primer intento gratis del N1 (`FREE_FIRST_ATTEMPT.derby = false`) y pone el primer jonrón al alcance en pocos segundos.
 12. **Guía de timing (anillo de contacto, D-35):** **siempre activa** en esta entrega, sin opción de desactivarla y sin afectar estrellas ni puntaje.
 13. **Sin calibración en esta entrega (D-35):** no se incluye calibración de *timing* en Ajustes en esta entrega; la necesidad de calibración se reevalúa según el playtest real.
+14. **Cosméticos del Derby (D-39):** efectos de swing (*Chispas* N6, *Fuego* N13), celebración (*Fuegos artificiales* N21) y *Bate Estelar de Leyenda* (N30) en `DERBY_COSMETICS`, desbloqueables por hito o sobres, equipados desde `#/perfil` y pintados en Canvas 2D sin alterar ventanas ni física.
 
 ### Sobres sorpresa (instant-win)
 14. Durante la ronda, al cruzar cada umbral de puntaje del nivel ([Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles)), se gana un sobre que se abre en Resultados.
@@ -51,7 +52,7 @@ El jugador es el toletero invitado al Derby de la Liga Estelar Parley. Está imp
 ## Números
 | Dato | Hogar |
 |---|---|
-| Outs por ronda (D-15), velocidad por lanzador, franjas de *timing*, rol y frecuencia de cada lanzamiento | [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles) |
+| Outs por ronda (D-37), velocidad por lanzador, franjas de *timing*, rol y frecuencia de cada lanzamiento | [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles) |
 | Función de distancia, bono de racha, metas de jonrones de cada estrella y valor del jonrón | [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles) |
 | Umbrales de sobre y tabla de contenido de los sobres | [Balance §4](../../balance/BALANCE.md#4-derby-de-jonrones--niveles) |
 | Entrada por tramo, fórmula del premio y tope | [Balance §5](../../balance/BALANCE.md#5-economía-de-fichas-parley) |
@@ -205,3 +206,4 @@ Es la práctica guiada aprobada en **D-35** (como D-22 y D-31): **3 lanzamientos
 - 2026-11-26 (v0.3): propuesta de simplicidad (D-21) sin cambiar reglas ni números: en pantalla solo outs y jonrones; puntaje, racha y sobres fuera de la ronda; *timing* con palabra; tutorial del Nivel 1 como primera ronda guiada y "Siguiente lanzador" como botón principal tras superar el nivel (antes, Revancha). Preguntas abiertas sobre los milisegundos (DG-05), el puntaje y quién guía.
 - 2026-11-27 (v0.4): D-35 aplicada: motor JS + Canvas 2D sin Phaser, práctica guiada de 3 lanzamientos lentos con Gumersindo (sustituye intento gratis N1), 2 datos en pantalla, milisegundos/puntaje/racha en "Ver detalle", anillo de *timing* siempre activo, sin calibración en esta entrega y sobres sin ruleta. Prototipo en gris listo en `prototypes/derby-de-jonrones/`.
 - 2026-12-11 (v0.5): D-36 aplicada: prototipo aprobado y producción completa implementada (`src/rules/derby-{practice,result}.js`, `src/app/games/derby-de-jonrones/`, `src/assets/derby-de-jonrones/`, `tools/qa/derby-de-jonrones.mjs`), conectada en `src/platform/games.js` (3/3 juegos activos; listo para cierre de Fase 5).
+- 2026-12-15 (v0.6): estado `implemented` y sincronización D-37 / D-39 / D-40: rondas de **4 outs**, tope **2,0 × entrada**, ventanas `76→44 ms`, variedad temprana (N3/N8/N15/N18), destello guía verde solo en Práctica/N1 (`showSweetSpotFlash`), `FREE_FIRST_ATTEMPT.derby = false`, cosméticos propios del Derby (`DERBY_COSMETICS`) en Canvas 2D y tabla `Repertorio publicado` ajustada para `320×568` sin recorte ni scroll (QA 70/70).

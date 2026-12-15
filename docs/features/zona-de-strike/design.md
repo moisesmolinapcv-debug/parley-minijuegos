@@ -1,6 +1,6 @@
 # Zona de Strike (Mines)
 
-**Status:** designed · **Updated:** 2026-11-26 (v0.3) · [GDD](../../GDD.md) · [Niveles en Balance](../../balance/BALANCE.md#2-zona-de-strike--niveles) · [Guía de simplicidad](../simplicidad/design.md)
+**Status:** implemented · **Updated:** 2026-12-15 (v0.4, D-36 M2, D-38) · [Implementation](implementation.md) · [Testing](testing.md) · [GDD](../../GDD.md) · [Niveles en Balance](../../balance/BALANCE.md#2-zona-de-strike--niveles) · [Guía de simplicidad](../simplicidad/design.md)
 
 El jugador es el bateador que "lee la zona": una cuadrícula de 5×5 casillas esconde **pelotas** (seguras) y **ponches** (pierdes la ronda). Cada ronda cuesta una **entrada en Fichas Parley**; cada pelota destapada sube lo que se lleva si cobra, y en cualquier momento puede **cobrar**. La regla para ganar cabe en una frase: **"Llega a la meta y pasas el nivel"** (D-24). La primera vez se juega una **práctica guiada** con Gumersindo (D-22), y en pantalla solo hay dos datos (D-23). Es el juego de riesgo puro del proyecto: la tensión está en "¿una más o cobro?". Sirve a los pilares *Simple para quien nunca ha jugado*, *Una ronda más, sin trampa* y *Las reglas se ven*. Es el primer juego que se construye completo, sin segundo prototipo en gris (D-26).
 
@@ -14,8 +14,8 @@ El jugador es el bateador que "lee la zona": una cuadrícula de 5×5 casillas es
 3. **Toque (menos de 1 s):** el jugador toca una casilla y se voltea con una animación corta.
 4. **Pelota:** suena el golpe en el guante, sube "Si cobras ahora: {fichas} fichas" y la barra de meta avanza una pelota.
 5. **Decisión (el jugador marca el ritmo):** seguir destapando o cobrar. No hay temporizador. Antes de la meta, Cobrar se ve como botón secundario.
-6. **Meta alcanzada:** en ese mismo toque **el nivel queda superado** (D-24) y la primera estrella es suya (D-26). Aparece **"¡Nivel superado! Cobra tus fichas o sigue por la estrella."**, Cobrar pasa a ser el botón principal y la barra apunta a la siguiente estrella. Ver [La ronda de la meta](#la-ronda-de-la-meta).
-7. **Ponche:** el ponche se marca con la "K", la ronda termina y se revelan todas las casillas. Se pierden la entrada y las fichas de esa ronda. Si ya había llegado a la meta, **el nivel y las estrellas alcanzadas se quedan** (D-24, D-26).
+6. **Meta alcanzada:** en el **Nivel 1** (`hasSecuredTarget(1) === true`, D-36 M2) el nivel queda superado en ese mismo toque y la primera estrella es suya aunque luego salga ponche; desde el **Nivel 2 hasta el 30**, el jugador **debe cobrar** en o por encima de la meta para superar el nivel y conservar estrellas. Al llegar a la meta aparece **"¡Nivel superado! Cobra tus fichas o sigue por la estrella."** (o aviso de meta alcanzada), Cobrar pasa a ser el botón principal y la barra apunta a la siguiente estrella. Ver [La ronda de la meta](#la-ronda-de-la-meta).
+7. **Ponche:** el ponche se marca con la "K", la ronda termina y se revelan todas las casillas. Se pierden la entrada y las fichas de esa ronda. Solo en el **Nivel 1** (meta asegurada, D-36 M2), si ya había llegado a la meta se conservan el nivel y las estrellas alcanzadas; desde el N2, un ponche antes de cobrar pierde la ronda sin otorgar nivel ni estrellas.
 8. **Cobro:** las fichas vuelan al saldo, se revelan todas las casillas y aparece Resultados.
 9. **Resultados (2 a 4 s):** si superó el nivel, el botón principal es **"Siguiente nivel"** y Revancha queda como secundario; si no lo superó, el principal es **"Revancha · {entrada} fichas"**. Ver [Botón principal por momento](#botón-principal-por-momento).
 
@@ -33,9 +33,9 @@ Es la primera ronda de Zona de Strike (D-22). Busca que el jugador destape, vea 
    | 2 | Tras la primera pelota | "¡Pelota! Cada pelota sube lo que te llevas si cobras." | premio y cobrar |
    | 3 | Al llegar a la meta (tercera pelota) | "¡Meta! Así se pasa el nivel. Ahora tú decides: cobrar o seguir." | meta y decisión |
 
-5. **Los dos datos de la práctica** son los mismos que en el juego: "Si cobras ahora: {fichas} fichas de práctica" (calculadas como en el Nivel 1, pero no se pagan) y la barra "{k} de 3 pelotas". [ASSUMPTION]
+5. **Los dos datos de la práctica** son los mismos que en el juego: "Si cobras ahora: {fichas} fichas de práctica" (calculadas con la entrada del Nivel 1, D-29, pero no se pagan) y la barra "{k} de 3 pelotas".
 6. **Fin de la práctica:** al cobrar o con un ponche se revela el tablero y se ve **dónde estaba el ponche**. El texto es "Así estaba la zona. En el Nivel 1, el ponche puede estar en cualquier casilla." Si fue ponche después de la meta, se añade "En la práctica no pierdes nada." El botón principal es **"¡Al Nivel 1!"** y el secundario, "Repetir práctica".
-7. La práctica no se puede saltar; se puede repetir cuando se quiera desde "ℹ Probabilidades". Si se borra el progreso, vuelve a salir. [ASSUMPTION]
+7. La práctica es obligatoria en la primera visita y se puede repetir cuando se quiera desde "ℹ Probabilidades". Si se borra el progreso, vuelve a salir.
 
 ## Reglas
 1. El tablero tiene 25 casillas. Al empezar la ronda se fija cuántas son ponches (según el nivel) y su posición, a partir de una semilla comprometida antes del primer toque ([Balance §1](../../balance/BALANCE.md#1-rng-y-juego-limpio)). La práctica es la única excepción, y la anuncia su aviso ([Práctica guiada](#práctica-guiada)).
@@ -45,15 +45,15 @@ Es la primera ronda de Zona de Strike (D-22). Busca que el jugador destape, vea 
 5. **Entrada (D-13):** cada ronda, incluida la Revancha, cuesta la entrada del tramo del nivel ([Balance §5](../../balance/BALANCE.md#5-economía-de-fichas-parley)). Se descuenta al empezar la ronda y el botón de inicio siempre dice cuánto cuesta.
 6. **Cobrar** se puede desde la primera pelota y paga `entrada × multiplicador vigente`, **redondeado hacia abajo** a fichas enteras, con el tope por ronda de [Balance §5](../../balance/BALANCE.md#5-economía-de-fichas-parley). Si el saldo no alcanza para jugar, existe la **recarga gratis** del [Metajuego](../metajuego/design.md#fichas-parley).
 7. Si el jugador destapa todas las pelotas, el cobro es automático.
-8. **Superar el nivel (meta asegurada, D-24):** "llega a la meta y pasas el nivel". El nivel queda superado **en el toque que alcanza la meta**, sin necesidad de cobrar. Si el jugador sigue y sale ponche, pierde las fichas de esa ronda, pero no el nivel. Esto no cambia ninguna probabilidad ni pago publicado.
-9. **La meta se muestra en pelotas en todos los tramos** ("Meta: 3 pelotas"), porque la pantalla solo admite números enteros (D-21, D-23). Cada meta de Balance equivale a un número exacto de pelotas ([Balance §2](../../balance/BALANCE.md#2-zona-de-strike--niveles)); su multiplicador está en "ℹ Probabilidades". [ASSUMPTION: Balance publica hoy la meta como multiplicador desde Doble A]
-10. **Estrellas (D-26):** cada estrella que el jugador **alcanza** es suya, cobre o no; las fichas de la ronda solo se ganan si cobra.
-    - 1★: llegar a la meta.
+8. **Superar el nivel (`hasSecuredTarget`, D-36 M2, acota D-24):** en el **Nivel 1**, el nivel queda superado en el toque que alcanza la meta; desde el **Nivel 2 hasta el 30**, el jugador debe **cobrar** en o por encima de la meta para superar el nivel (si sale ponche antes de cobrar, pierde la ronda y no avanza). Esto no cambia ninguna probabilidad ni pago publicado.
+9. **La meta se muestra en pelotas en el tablero** ("k de meta pelotas", solo enteros por D-21/D-23); desde Doble A, Balance y "ℹ Probabilidades" publican el multiplicador objetivo equivalente ([Balance §2](../../balance/BALANCE.md#2-zona-de-strike--niveles)). Todos los niveles exigen `goalPicks ≥ 2` (D-36 M2).
+10. **Estrellas (D-26, acotado por D-36 M2):** en N1 cada estrella alcanzada queda asegurada; en N2–N30 se consolidan al cobrar; las fichas de la ronda solo se ganan si cobra.
+    - 1★: llegar a la meta (`goalPicks ≥ 2`).
     - 2★: llegar a la meta de 2★ del nivel.
     - 3★: llegar a la meta de 3★, que es el triple del multiplicador de la meta (D-16).
     - Cada estrella exige al menos una pelota más que la anterior. Las pelotas de cada estrella están en [Balance §2](../../balance/BALANCE.md#2-zona-de-strike--niveles); la recompensa por estrella nueva, en [Balance §5](../../balance/BALANCE.md#5-economía-de-fichas-parley). Se guarda la mejor marca del nivel.
 11. **No hay ayudas** (D-16): ningún botón revela casillas ni cambia el tablero.
-12. **Progresión:** 30 niveles en 4 tramos (Novato, Doble A, Triple A y Grandes Ligas). Superar un nivel abre el siguiente; el primer nivel de cada tramo pide además un total de estrellas del tramo anterior ([Balance §2](../../balance/BALANCE.md#2-zona-de-strike--niveles)). [ASSUMPTION]
+12. **Progresión:** 30 niveles en 4 tramos (Novato, Doble A, Triple A y Grandes Ligas). Superar un nivel (1★) abre el siguiente sin requisito de total de estrellas por tramo (D-32).
 13. **Ritmo del mapa** (skill `level-design`): los niveles van en bloques de cinco con roles fijos (respiro o enseñanza, subida, subida, calentamiento y **jefe**), así que la dificultad sube en dientes de sierra. Una situación nueva se presenta primero en un nivel de respiro, donde fallar sale barato. Los roles están en [Balance §2](../../balance/BALANCE.md#2-zona-de-strike--niveles).
 
 ### La ronda de la meta
@@ -232,15 +232,10 @@ Los tiers usan los valores de la skill [game-feel](../../../.claude/skills/game-
 - Ayudas de cualquier tipo (D-16), compra de fichas, multijugador en vivo, autojuego (*autoplay*) y tableros de otro tamaño.
 
 ## Preguntas abiertas
-- [ASSUMPTION] Superar un nivel abre el siguiente y el primer nivel de cada tramo pide un total de estrellas ([Balance §2](../../balance/BALANCE.md#2-zona-de-strike--niveles)).
-- [ASSUMPTION] La práctica muestra "fichas de práctica" calculadas como en el Nivel 1, sin pagarlas, para enseñar que el premio sube.
-- [ASSUMPTION] La práctica no se salta; se repite desde "ℹ Probabilidades".
-- [ASSUMPTION] La meta se muestra en pelotas en todos los tramos; hace falta que Balance la publique también así desde Doble A.
-- [ASSUMPTION] El saldo no se ve durante la ronda (es la lectura de D-23: solo dos datos).
-- [ASSUMPTION] Sin música en esta entrega; los buses Música y Voz quedan sin uso.
-- Para el Director: si sale ponche después de alcanzar una estrella nueva, ¿se paga la recompensa en fichas de esa estrella ([Balance §5](../../balance/BALANCE.md#5-economía-de-fichas-parley))? D-26 dice que la estrella es suya y que "las fichas solo se ganan si cobra", y no queda claro si eso incluye las fichas de la estrella.
+- ✅ Cerradas en **D-27, D-29, D-32, D-36 (M2)**: cada nivel superado (1★) abre el siguiente sin total de estrellas (D-32); la práctica muestra "fichas de práctica" del N1 sin pagarlas (D-29); el premio fijo de estrella nueva se paga incluso con ponche en el N1 (D-29), mientras que desde N2–N30 exige cobrar (D-36 M2); sin música en esta entrega (D-27); saldo oculto durante la ronda (D-23).
 
 ## Historial
 - 2026-11-23: diseñado (primer borrador de D1-Docs).
 - 2026-11-23 (v0.2): entrada en fichas por intento (D-13), 3★ como triple de la meta y sin ayudas (D-16), pagos redondeados hacia abajo y roles de nivel alineados con Balance.
 - 2026-11-26 (v0.3): tras el playtest del prototipo (D-21): práctica guiada con Gumersindo (D-22); pantalla con solo "Si cobras ahora" y la barra de meta, y el resto en "ℹ Probabilidades" (D-23); meta asegurada (D-24); estrellas por alcance (D-26); Resultados con "Siguiente nivel" como principal tras superar el nivel (antes, Revancha); modo libre aplazado, audio sintetizado y frases como texto (D-27). Se quitan los supuestos del modo libre.
+- 2026-12-15 (v0.4): estado `implemented` y sincronización D-36 (M2) / D-38 / D-40: meta asegurada acotada al N1 (`hasSecuredTarget(1)`), cero metas de 1 toque (`goalPicks ≥ 2`), entrada directa desde lobby + botón "Mapa" y pancarta responsiva compartida en `game-shell.css`.

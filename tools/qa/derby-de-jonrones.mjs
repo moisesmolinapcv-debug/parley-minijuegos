@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchChrome, waitForHttp } from './cdp.mjs';
-import { pageAudit } from './page-audit.mjs';
+import { pageAudit, collectAuditIssues } from './page-audit.mjs';
 import { defaultState } from '../../src/platform/state.js';
 import { ECONOMY } from '../../src/rules/economy.js';
 import { entryFor } from '../../src/app/games/derby-de-jonrones/logic.js';
@@ -109,6 +109,9 @@ async function main() {
     check(a.smallText.length === 0, `[${label} ${rec.vp}] texto ≥ 16 px (${a.smallText.length} pequeños)`);
     check(a.smallTargets.length === 0, `[${label} ${rec.vp}] targets ≥ 44 px (${a.smallTargets.length} pequeños)`);
     check(a.lowContrast.length === 0, `[${label} ${rec.vp}] contraste ≥ 4,5:1 (${a.lowContrast.length} bajos${a.lowContrast.length ? ': ' + a.lowContrast.slice(0, 3).join(', ') : ''})`);
+    check((a.internalOverflow?.length ?? 0) === 0, `[${label} ${rec.vp}] 0 overflow interno (${a.internalOverflow?.slice(0, 3).join(' | ') || 'ok'})`);
+    check((a.overlaps?.length ?? 0) === 0, `[${label} ${rec.vp}] 0 colisiones (${a.overlaps?.slice(0, 3).join(' | ') || 'ok'})`);
+    check((a.collapsedText?.length ?? 0) === 0, `[${label} ${rec.vp}] 0 texto colapsado (${a.collapsedText?.slice(0, 3).join(' | ') || 'ok'})`);
     return rec;
   };
 
@@ -145,13 +148,7 @@ async function main() {
   await s.send('Page.navigate', { url: `${BASE}?qa=1#/lobby` });
   await waitFor('a[href="#/juego/derby-de-jonrones"]');
   await click('a[href="#/juego/derby-de-jonrones"]');
-  check(await waitFor('[data-ddj="practicar"]'), 'entrada desde lobby abre tarjeta inicial con botón Práctica');
-  await shot('entrada-360');
-  await auditScreen('entrada', [360, 740]);
-
-  // --- 2. Práctica guiada completa (3 lanzamientos, 0 fichas descontadas) ---
-  await click('[data-ddj="practicar"]');
-  check(await waitFor('[data-ddj="campo"]'), 'práctica guiada monta el campo Canvas 2D');
+  check(await waitFor('[data-ddj="campo"]'), 'entrada desde lobby en 1.ª visita abre directo la práctica guiada (S-10)');
   await sleep(200);
   await shot('practica-360');
   await auditScreen('practica', [360, 740], { checkVertical: true });
@@ -192,7 +189,7 @@ async function main() {
   }
   await setVp(360, 740);
 
-  // Jugar lanzamientos hasta llegar a Resultados (5 HR seguidos = Barrida o 5 outs)
+  // Jugar lanzamientos hasta llegar a Resultados (6 HR = Barrida o 4 outs)
   let reachedResults = false;
   for (let i = 0; i < 12; i++) {
     if (await ev('Boolean(document.querySelector(\'[data-ddj="resultados"]\'))')) { reachedResults = true; break; }

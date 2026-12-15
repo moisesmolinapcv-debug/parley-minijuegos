@@ -161,7 +161,7 @@ export function fairnessScreen(app) {
     h('span', { class: 'f6-campo__ayuda' }, 'Si ingresas la huella previa a la ronda, comprobamos que coincida exactamente con la semilla.')),
   h('button', { type: 'submit', class: 'btn btn--cta btn--bloque', 'data-f6': 'verify' }, 'Verificar ronda'));
 
-  const recentSec = section(recentBox, (items) => {
+  const recentSec = section(recentBox, ({ items, selectedKey: sel }) => {
     if (!items.length) {
       return h('p', { class: 'f6-vacio', 'data-f6': 'recent-empty' },
         'Todavía no hay rondas guardadas. Juega una ronda con fichas en cualquiera de los 3 juegos y aparecerá aquí lista para verificar.');
@@ -176,7 +176,7 @@ export function fairnessScreen(app) {
             'data-f6': 'recent-round',
             'data-game': item.game,
             'data-seed': item.seed,
-            'aria-pressed': String(selectedKey === key),
+            'aria-pressed': String(sel === key),
             onclick: () => {
               selectedKey = key;
               gameSelect.value = item.game;
@@ -184,7 +184,7 @@ export function fairnessScreen(app) {
               levelInput.value = String(item.level);
               seedInput.value = item.seed;
               commitInput.value = item.commit ?? '';
-              recentSec.update(platform.fairness.recent());
+              recentSec.update({ items: platform.fairness.recent(), selectedKey });
               runVerification();
             },
           },
@@ -212,7 +212,7 @@ export function fairnessScreen(app) {
       verdictBox));
 
   function update() {
-    recentSec.update(platform.fairness.recent());
+    recentSec.update({ items: platform.fairness.recent(), selectedKey });
   }
 
   return { el, title: 'Rondas verificables · Mini Juegos Parley', update, focusTarget: heading };

@@ -38,6 +38,17 @@
   flex: none;
   filter: drop-shadow(0 4px 0 rgba(2, 1, 0, 0.55));
 }
+@media (max-width: 400px) {
+  .f6-cabecera {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+  }
+  .f6-cabecera__arte {
+    width: 44px;
+    height: 44px;
+  }
+}
 .f6-cabecera__cuerpo {
   display: grid;
   gap: 4px;
@@ -259,14 +270,19 @@
   color: var(--verde-texto);
 }
 
-/* Podio Top 3 (en móvil: #1 arriba completo, #2 y #3 en 2 columnas → 0 overflow en 360 px) */
+/* Podio Top 3 (en <=359px: 1 col; 360–559px: #1 arriba completo, #2 y #3 en 2 cols) */
 .f6-podio {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
   list-style: none;
   margin: 0;
   padding: 0;
+}
+@media (min-width: 360px) {
+  .f6-podio {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .f6-podio__item {
   display: grid;
@@ -279,6 +295,10 @@
   background: var(--grad-panel);
   box-shadow: 0 4px 0 var(--negro-contorno);
   text-align: center;
+  min-width: 0;
+}
+.f6-podio__item > * {
+  max-width: 100%;
   min-width: 0;
 }
 .f6-podio__item--1 {
@@ -612,9 +632,9 @@
 }
 .f6-ronda-btn {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px var(--sp-2);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 4px;
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--sp-2) var(--sp-3);
@@ -637,7 +657,7 @@
 .f6-ronda-btn__titulo {
   font-weight: var(--fw-negrita);
   color: var(--blanco);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .f6-ronda-btn__meta {
   font-size: var(--fs-min);

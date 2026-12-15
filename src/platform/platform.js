@@ -2,9 +2,9 @@
 // pausa, y emite eventos por el bus. Sin DOM: la UI (src/app/) solo llama a estas acciones y
 // escucha los eventos. Los juegos usan createGameContext() (contrato en README.md).
 
-import { dayIndex, isoWeek, newStarRewards, entryCost } from '../rules/economy.js';
+import { dayIndex, isoWeek, newStarRewards, entryCost, DERBY_COSMETICS, cosmeticById, derbyCosmeticUnlocksForLevel } from '../rules/economy.js';
 import { LEVELS } from '../rules/levels.js';
-import { buildWeeklyBoard } from '../rules/ranking.js';
+import { buildWeeklyBoard, weeklyRankingPayout } from '../rules/ranking.js';
 import { DEMO_REWARDS, demoRewardById, canRedeemDemoReward, buildDemoReceipt } from '../rules/rewards.js';
 import { FAIRNESS_GAMES } from '../rules/fairness.js';
 import { CONFIG } from './config.js';
@@ -22,7 +22,7 @@ import { sanitizeSettings } from './settings.js';
 import { validateNickname } from './profile.js';
 import { avatarById, teamById } from './universe.js';
 import { GAMES, gameById, gameCardInfo, isAvailable } from './games.js';
-import { observeFirstDay, refreshFeatures, featureView, markFeatureSeen, profilePromptDue } from './features.js';
+import { observeFirstDay, refreshFeatures, featureView, markFeatureSeen, profilePromptDue, isUnlocked } from './features.js';
 
 /**
  * Eventos del bus (payload entre paréntesis):
@@ -37,10 +37,38 @@ import { observeFirstDay, refreshFeatures, featureView, markFeatureSeen, profile
 export function createPlatform({ storage = null, now = Date.now, prefersReducedMotion = false, bus = createEventBus(), key = CONFIG.STORAGE_KEY } = {}) {
   const store = createStore({ storage, now, prefersReducedMotion, key });
   let roundGame = null; // juego con una ronda en curso (el recordatorio espera a que termine)
+  let roundPassCounted = false; // evita contar 'passes' más de una vez en la misma ronda (BUG-02)
+
+  function unlockCosmeticOnDraft(draft, id, emit) {
+    const cosmetic = typeof id === 'string' ? cosmeticById(id) : null;
+    if (!cosmetic) return { ok: false, reason: 'not-found' };
+    if (!draft.cosmetics) draft.cosmetics = { owned: [], equipped: {} };
+    if (draft.cosmetics.owned.includes(cosmetic.id)) {
+      return { ok: true, unlocked: false, duplicate: true, cosmetic };
+    }
+    draft.cosmetics.owned = [...draft.cosmetics.owned, cosmetic.id];
+    emit?.('cosmetic:unlocked', { cosmetic });
+    return { ok: true, unlocked: true, duplicate: false, cosmetic };
+  }
+
+  function syncDerbyUnlocksOnDraft(draft, emit) {
+    const g = draft.games?.derby;
+    let highest = Number.isInteger(g?.level) && g.level > 1 ? g.level - 1 : 0;
+    for (const [k, v] of Object.entries(g?.stars ?? {})) {
+      const lvl = Number(k);
+      if (Number.isInteger(lvl) && v >= 1 && lvl > highest) highest = lvl;
+    }
+    const unlockedIds = [];
+    for (const id of derbyCosmeticUnlocksForLevel(highest)) {
+      const r = unlockCosmeticOnDraft(draft, id, emit);
+      if (r.unlocked) unlockedIds.push(id);
+    }
+    return unlockedIds;
+  }
 
   // Mantenimiento antes de cada acción: cierra pausas vencidas, registra el día, renueva misiones
-  // y ranking semanal. Todo es idempotente.
-  function housekeep(draft, t) {
+  // y liquida/renueva el ranking semanal. Todo es idempotente.
+  function housekeep(draft, t, emit) {
     const dateKey = localDateKey(t);
     const day = dayIndex(dateKey);
     settlePause(draft, t, localDayIndex);
@@ -48,7 +76,38 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
     observeFirstDay(draft, day);
     ensureMissions(draft, dateKey);
     const week = isoWeek(dateKey);
-    if (draft.ranking.week === null || week > draft.ranking.week) draft.ranking = { week, points: 0 };
+    if (draft.ranking.week === null) {
+      draft.ranking = { week, points: 0, hadActivity: false, lastSettlement: draft.ranking.lastSettlement ?? null };
+    } else if (week > draft.ranking.week) {
+      const prevWeek = draft.ranking.week;
+      const hadActivity = draft.ranking.hadActivity === true || draft.ranking.points > 0;
+      const settlement = weeklyRankingPayout({
+        weekKey: prevWeek,
+        playerPoints: draft.ranking.points,
+        optedOut: draft.settings.rankingOptOut === true,
+        hadActivity: isUnlocked(draft, 'ranking') && hadActivity,
+      });
+      let lastSettlement = draft.ranking.lastSettlement ?? null;
+      if (settlement.eligible) {
+        const credited = settlement.fichas > 0 ? wallet.credit(draft, settlement.fichas, 'ranking') : 0;
+        if (credited > 0) emit?.('wallet:changed', { balance: draft.wallet.balance, delta: credited, source: 'ranking' });
+        if (settlement.cosmetic) unlockCosmeticOnDraft(draft, settlement.cosmetic, emit);
+        lastSettlement = {
+          weekKey: settlement.weekKey,
+          eligible: true,
+          rank: settlement.rank,
+          division: settlement.division ? { id: settlement.division.id, name: settlement.division.name } : null,
+          fichas: credited,
+          demoPrize: settlement.demoPrize,
+          prizeTitle: settlement.prize?.title ?? null,
+          cosmetic: settlement.cosmetic,
+          settledAt: t,
+          seen: false,
+        };
+        emit?.('ranking:settled', lastSettlement);
+      }
+      draft.ranking = { week, points: 0, hadActivity: false, lastSettlement };
+    }
   }
 
   /** Ejecuta una acción sobre un borrador del estado y emite sus eventos al terminar. */
@@ -58,7 +117,7 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
     const before = store.status().persistent;
     const result = store.update((draft) => {
       const t = now();
-      housekeep(draft, t);
+      housekeep(draft, t, emit);
       const out = fn(draft, t, emit);
       // Desbloqueo progresivo (D-25): tras cada acción se mira si algo nuevo se abrió.
       for (const f of refreshFeatures(draft)) emit('feature:unlocked', { id: f.id, text: f.text });
@@ -119,6 +178,7 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
       pause: pauseStatus(s, t),
       ranking: { ...s.ranking },
       rewardsRedeemed: s.rewards.redeemed,
+      cosmetics: structuredClone(s.cosmetics),
       history: s.history,
       settings: s.settings,
       stats: s.stats,
@@ -269,8 +329,12 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
     const fresh = defaultState({ now: t, prefersReducedMotion });
     fresh.pause = keepPause;
     try { storage?.removeItem?.(`${key}:respaldo`); } catch { /* nada */ }
+    for (const gk of CONFIG.GAME_STORAGE_KEYS) {
+      try { storage?.removeItem?.(gk); } catch { /* nada */ }
+    }
     store.replace(fresh);
     roundGame = null;
+    roundPassCounted = false;
     bus.emit('state:changed', store.get());
     return { ok: true, keptPause: Boolean(keepPause) };
   }
@@ -286,10 +350,11 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
    * Contexto que recibe un juego en mount(el, ctx). Ver src/platform/README.md.
    * `onExit` lo llama el juego para volver al lobby. dispose() lo llama la plataforma al desmontar.
    */
-  function createGameContext(gameId, { onExit = () => {} } = {}) {
+  function createGameContext(gameId, { onExit = () => {}, initialView = 'play' } = {}) {
     const game = gameById(gameId) ?? GAMES.find((g) => g.rulesId === gameId);
     if (!game) throw new RangeError(`Juego desconocido: ${gameId}`);
     const { rulesId } = game;
+    const viewMode = initialView === 'map' ? 'map' : 'play';
     let disposed = false;
     const unsubs = [];
     const guard = () => {
@@ -300,6 +365,7 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
     const ctx = {
       gameId: game.id,
       rulesId,
+      initialView: viewMode,
       wallet: {
         get balance() { return store.get().wallet.balance; },
         /** Cobra la entrada de un intento. { ok, balance } o { ok: false, reason: 'insufficient' | 'paused' }. */
@@ -352,9 +418,10 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
         get() { return structuredClone(store.get().games[rulesId]); },
         /**
          * Nivel superado con `stars` (1–3). Paga solo las estrellas NUEVAS (newStarRewards de las
-         * reglas), desbloquea el siguiente nivel y cuenta las misiones 'passes' y 'newStars'.
+         * reglas), desbloquea el siguiente nivel y cuenta las misiones 'passes' (máx. 1 por ronda
+         * o cuando `countPass !== false`) y 'newStars'.
          */
-        completeLevel({ level, stars }) {
+        completeLevel({ level, stars, countPass = true }) {
           guard();
           const cfg = LEVELS[rulesId][level - 1];
           if (!cfg) throw new RangeError('Nivel no válido');
@@ -366,10 +433,13 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
             g.stars[level] = Math.max(prev, stars);
             if (level >= g.level && level < LEVELS[rulesId].length) g.level = level + 1;
             const granted = grant(d, { fichas: rewards.fichas, xp: rewards.xp, source: 'star' }, emit);
-            const res1 = trackMission(d, 'passes', 1);
+            const shouldCountPass = countPass !== false && !roundPassCounted;
+            if (shouldCountPass && roundGame === game.id) roundPassCounted = true;
+            const res1 = shouldCountPass ? trackMission(d, 'passes', 1) : { completed: [] };
             const res2 = rewards.newStars > 0 ? trackMission(d, 'newStars', rewards.newStars) : { completed: [] };
-            emitMissionResults({ completed: [...res1.completed, ...res2.completed], weeklyCompleted: res1.weeklyCompleted || res2.weeklyCompleted }, emit);
-            return { ...granted, newStars: rewards.newStars };
+            emitMissionResults({ completed: [...res1.completed, ...res2.completed], weeklyCompleted: Boolean(res1.weeklyCompleted || res2.weeklyCompleted) }, emit);
+            const newCosmetics = rulesId === 'derby' ? syncDerbyUnlocksOnDraft(d, emit) : [];
+            return { ...granted, newStars: rewards.newStars, newCosmetics };
           });
         },
         /** Marca el tutorial (primer intento gratis del Nivel 1) como usado. */
@@ -384,6 +454,7 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
           guard();
           if (paused()) return { ok: false, reason: 'paused' };
           roundGame = game.id;
+          roundPassCounted = false;
           return act((d, t, emit) => {
             touchSession(d, t);
             d.games[rulesId].rounds += 1;
@@ -403,6 +474,7 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
           guard();
           if (paused()) return { ok: false, reason: 'paused' };
           roundGame = game.id;
+          roundPassCounted = false;
           return act((d, t, emit) => {
             touchSession(d, t);
             emit('round:resumed', { gameId: game.id });
@@ -413,9 +485,11 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
         end(meta = null) {
           guard();
           roundGame = null;
+          roundPassCounted = false;
           return act((d, t, emit) => {
             touchSession(d, t);
             d.stats.roundsDone += 1; // ronda con fichas terminada: la práctica nunca llama a round.end
+            if (isUnlocked(d, 'ranking')) d.ranking.hadActivity = true;
             if (meta && meta.seed) {
               pushFairnessRecord(d, { game: game.id, level: meta.level, seed: meta.seed, commit: meta.commit ?? null, summary: meta.summary ?? '' }, t, emit);
             }
@@ -432,6 +506,13 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
           guard();
           return recordFairness({ game: game.id, level, seed, commit, summary });
         },
+      },
+      cosmetics: {
+        owned() { guard(); return [...store.get().cosmetics.owned]; },
+        equipped() { guard(); return { ...store.get().cosmetics.equipped }; },
+        unlock(id) { guard(); return unlockCosmeticAction(id); },
+        equip(id) { guard(); return equipCosmeticAction(id); },
+        unequip(categoryOrId) { guard(); return unequipCosmeticAction(categoryOrId); },
       },
       /** Ajustes actuales (copia de solo lectura). */
       get settings() { return Object.freeze(structuredClone(store.get().settings)); },
@@ -453,7 +534,10 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
       value() {
         if (disposed) return;
         disposed = true;
-        if (roundGame === game.id) roundGame = null;
+        if (roundGame === game.id) {
+          roundGame = null;
+          roundPassCounted = false;
+        }
         for (const off of unsubs) off();
       },
     });
@@ -516,8 +600,60 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
     return act((d, t, emit) => pushFairnessRecord(d, payload ?? {}, t, emit));
   }
 
+  function unlockCosmeticAction(id) {
+    return act((d, _t, emit) => unlockCosmeticOnDraft(d, id, emit));
+  }
+
+  function equipCosmeticAction(id) {
+    const cosmetic = typeof id === 'string' ? cosmeticById(id) : null;
+    if (!cosmetic) return { ok: false, reason: 'not-found' };
+    return act((d, _t, emit) => {
+      if (!d.cosmetics.owned.includes(cosmetic.id)) return { ok: false, reason: 'locked' };
+      d.cosmetics.equipped = { ...d.cosmetics.equipped, [cosmetic.category]: cosmetic.id };
+      emit('cosmetic:equipped', { category: cosmetic.category, id: cosmetic.id, equipped: { ...d.cosmetics.equipped } });
+      return { ok: true, cosmetic, equipped: { ...d.cosmetics.equipped } };
+    });
+  }
+
+  function unequipCosmeticAction(categoryOrId) {
+    if (typeof categoryOrId !== 'string' || !categoryOrId) return { ok: false, reason: 'not-found' };
+    return act((d, _t, emit) => {
+      const byId = cosmeticById(categoryOrId);
+      const category = byId ? byId.category : categoryOrId;
+      if (byId && d.cosmetics.equipped[category] !== byId.id) {
+        return { ok: true, equipped: { ...d.cosmetics.equipped } };
+      }
+      if (!Object.prototype.hasOwnProperty.call(d.cosmetics.equipped, category)) {
+        return { ok: true, equipped: { ...d.cosmetics.equipped } };
+      }
+      const next = { ...d.cosmetics.equipped };
+      delete next[category];
+      d.cosmetics.equipped = next;
+      emit('cosmetic:equipped', { category, id: null, equipped: { ...next } });
+      return { ok: true, equipped: { ...next } };
+    });
+  }
+
+  function acknowledgeSettlement() {
+    return act((d) => {
+      if (d.ranking.lastSettlement) d.ranking.lastSettlement.seen = true;
+      return Boolean(d.ranking.lastSettlement);
+    });
+  }
+
   const rankingApi = {
     board: rankingBoard,
+    lastSettlement: () => structuredClone(store.get().ranking.lastSettlement),
+    acknowledgeSettlement,
+  };
+
+  const cosmeticsApi = {
+    catalog: () => DERBY_COSMETICS,
+    owned: () => [...store.get().cosmetics.owned],
+    equipped: () => ({ ...store.get().cosmetics.equipped }),
+    unlock: unlockCosmeticAction,
+    equip: equipCosmeticAction,
+    unequip: unequipCosmeticAction,
   };
 
   const rewardsApi = {
@@ -559,5 +695,6 @@ export function createPlatform({ storage = null, now = Date.now, prefersReducedM
     ranking: rankingApi,
     rewards: rewardsApi,
     fairness: fairnessApi,
+    cosmetics: cosmeticsApi,
   };
 }

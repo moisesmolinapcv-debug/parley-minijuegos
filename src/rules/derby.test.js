@@ -4,7 +4,7 @@ import { createRng } from './rng.js';
 import {
   PITCH_TYPES, flightTimeMs, pickPitch, pitchTable, swingOutcome, starsForHomeRuns, createDerbyRound,
   applySwing, normalCdf, homeRunProbability, reachHomeRunsProbability, HIT_BAND_MS, CONTACT_BAND_MS,
-  FOUL_BAND_MS, OUTS_PER_ROUND,
+  FOUL_BAND_MS, OUTS_PER_ROUND, showSweetSpotFlash,
 } from './derby.js';
 import { DERBY_LEVELS } from './levels.js';
 
@@ -94,9 +94,9 @@ test('pickPitch: tabla publicada, rango de velocidad y determinismo', () => {
   for (const [t, w] of Object.entries(L30.pitchMix)) assert.ok(Math.abs(counts[t] / 50000 - w / total) < 0.01);
 });
 
-test('ronda: 5 outs terminan la ronda (D-15); los jonrones no son out; racha y puntaje', () => {
-  assert.equal(OUTS_PER_ROUND, 5);
-  assert.equal(L1.outs, 5);
+test('ronda: 4 outs terminan la ronda (D-37); los jonrones no son out; racha y puntaje', () => {
+  assert.equal(OUTS_PER_ROUND, 4);
+  assert.equal(L1.outs, 4);
   let s = createDerbyRound(L1);
   const hr = swingOutcome(0, recta, L1);
   const out = swingOutcome(200, recta, L1);
@@ -105,13 +105,16 @@ test('ronda: 5 outs terminan la ronda (D-15); los jonrones no son out; racha y p
   assert.equal(s.homeRuns, 2);
   assert.equal(s.streak, 2);
   assert.equal(s.score, 2 * hr.distanceFt + 50);
-  for (let i = 0; i < 4; i++) s = applySwing(s, out);
+  for (let i = 0; i < OUTS_PER_ROUND - 1; i++) s = applySwing(s, out);
   assert.equal(s.finished, false);
   s = applySwing(s, out);
   assert.equal(s.finished, true);
-  assert.equal(s.outs, 5);
+  assert.equal(s.outs, OUTS_PER_ROUND);
   assert.equal(s.streak, 0);
   assert.throws(() => applySwing(s, hr));
+  assert.equal(showSweetSpotFlash(1, false), true);
+  assert.equal(showSweetSpotFlash(2, true), true);
+  assert.equal(showSweetSpotFlash(2, false), false);
 });
 
 test('ronda: al llegar a 3★ termina ("barrida") y las estrellas siguen la tabla', () => {
@@ -151,5 +154,5 @@ test('Monte Carlo pequeño = binomial negativa (el modelo de ronda es el analiza
     while (!s.finished) s = applySwing(s, rng.nextFloat() < q ? { isOut: false, distanceFt: 400 } : { isOut: true, distanceFt: 0 });
     if (s.homeRuns >= N) pass++;
   }
-  assert.ok(Math.abs(pass / n - reachHomeRunsProbability(q, N, 5)) < 0.01);
+  assert.ok(Math.abs(pass / n - reachHomeRunsProbability(q, N, OUTS_PER_ROUND)) < 0.01);
 });

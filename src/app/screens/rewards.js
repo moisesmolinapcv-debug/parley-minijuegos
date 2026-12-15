@@ -7,6 +7,7 @@ import { canRedeemDemoReward } from '../../rules/rewards.js';
 import { hrefFor } from '../router.js';
 import { backButton } from './common.js';
 import { announce, toast } from '../ui/fx.js';
+import { confirmModal } from '../ui/modal.js';
 import premioDemoSvg from '../../assets/fase6/premio-demo.svg';
 import comprobanteDemoSvg from '../../assets/fase6/comprobante-demo.svg';
 
@@ -54,12 +55,10 @@ function rewardCard(item, { balance, paused, count, onRedeem }) {
   return h('article', { class: cls, 'data-f6': 'reward-card', 'data-reward-id': item.id },
     h('div', { class: 'f6-premio-card__top' },
       icon(item.icon, { cls: 'f6-premio-card__arte' }),
-      h('span', { class: 'etiqueta-demo' }, item.badge)),
+      h('span', { class: 'etiqueta' }, CATEGORY_LABELS[item.category] ?? 'Premio demo')),
     h('div', { class: 'f6-premio-card__cuerpo' },
-      h('span', { class: 'f6-premio-card__cat' }, CATEGORY_LABELS[item.category] ?? 'Premio demo'),
       h('h3', { class: 'f6-premio-card__titulo' }, item.title),
-      h('p', { class: 'f6-premio-card__desc' }, item.description),
-      h('p', { class: 'f6-premio-card__bases' }, item.demoNote)),
+      h('p', { class: 'f6-premio-card__desc' }, item.description)),
     h('div', { class: 'f6-premio-card__pie' },
       h('span', { class: 'f6-premio-card__precio' }, icon('ficha', { cls: '' }), `${fmt(item.costFichas)} fichas`),
       statusEl,
@@ -81,7 +80,28 @@ export function rewardsScreen(app) {
   const bodyEl = h('div', { class: 'f6-premios' });
   let latestReceipt = null;
 
-  function onRedeem(item) {
+  async function onRedeem(item) {
+    const v = platform.view();
+    const check = canRedeemDemoReward(item, { balance: v.balance, paused: v.pause.active });
+    if (!check.ok) {
+      const msg = check.reason === 'paused'
+        ? 'No puedes canjear mientras tengas la pausa voluntaria activa.'
+        : `Te faltan ${fmt(check.missing ?? 0)} Fichas Parley para este premio demo.`;
+      liveBox.textContent = msg;
+      announce(msg);
+      return;
+    }
+    const ok = await confirmModal({
+      title: `¿Canjear ${item.title}?`,
+      body: [
+        h('p', {}, `Se descontarán ${fmt(item.costFichas)} Fichas Parley de tu saldo.`),
+        h('p', { class: 'nota' }, 'PREMIO DEMO: Premio de demostración. No se entrega y no tiene valor comercial.'),
+      ],
+      yes: `Canjear · ${fmt(item.costFichas)}`,
+      no: 'Cancelar',
+      yesVariant: 'btn--cta',
+    });
+    if (!ok) return;
     const res = platform.rewards.redeem(item.id);
     if (!res.ok) {
       const msg = res.reason === 'paused'
@@ -110,7 +130,6 @@ export function rewardsScreen(app) {
           h('h2', { class: 'f6-cabecera__titulo' }, 'Vitrina Liga Estelar'),
           h('p', { class: 'f6-cabecera__sub' }, 'Canje simulado con Fichas Parley. No pedimos dirección ni datos personales.'),
           h('div', { class: 'f6-cabecera__etiquetas' },
-            h('span', { class: 'etiqueta-demo' }, 'PREMIO DEMO'),
             h('span', { class: 'etiqueta' }, `Saldo: ${fmt(d.balance)} fichas`)))),
       h('div', { class: 'f6-aviso-demo', role: 'note', 'data-f6': 'rewards-banner' },
         h('div', { class: 'f6-aviso-demo__fila' },

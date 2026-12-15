@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | `zona-de-strike` | `mines` | **Zona de Strike** | Mines 5×5 (pelotas vs. ponches), 30 niveles en 4 tramos | **Activo en producción** (`load` conectado) |
 | `subida-al-palco` | `towers` | **Subida al Palco** | Towers por gradería, 5 estadios × 5 torres = 25 torres (5 tramos) | **Activo en producción** (`load` conectado) |
-| `derby-de-jonrones` | `derby` | **Derby de Jonrones** | Habilidad de *timing* (5 outs/ronda, D-15), 30 lanzadores en 4 tramos | **Activo en producción** (`load` conectado, D-36) |
+| `derby-de-jonrones` | `derby` | **Derby de Jonrones** | Habilidad de *timing* (**4 outs/ronda**, D-37), 30 lanzadores en 4 tramos | **Activo en producción** (`load` conectado, D-36/D-37) |
 
 ### Estado del roadmap por fases
 
@@ -36,6 +36,7 @@
 | **Fase 5 — Derby de Jonrones** | JS + Canvas 2D sin Phaser (`D-35`, `D-36`), 30 lanzadores, práctica Gumersindo, sobres directos y QA CDP 54/54 | ✅ **Implementada y verificada** (3/3 juegos activos en `src/platform/games.js`) |
 | **Fase 6 — Premios, ranking y juego responsable** | Ranking semanal (`#/ranking`), Premios Demo (`#/premios`), Verificador de Equidad (`#/equidad`) y `docs/BACKEND_REQUISITOS.md` | ✅ **Implementada y verificada** (268/268 tests, QA Fase 6 58/58, `dist/` 0,59 MB) |
 | **Fase 7 — QA final y entrega** | Regresión integral (6 runners CDP), auditoría móvil Slow 4G, WCAG AA/S-06, `package.json` (`qa:*`) y `docs/ENTREGA_FINAL.md` | ✅ **Completada y verificada (v1.0)** |
+| **M1–M5 — Endurecimiento, rebalanceo (`D-36..D-40`) y v1.1** | Limpieza raíz, harness `320×568` + `page-audit.mjs` (`D-40`), rebalanceo Mines/Towers/Derby (`D-36 M2`, `D-37`), lobby juegos primero + cosméticos/16 rivales/`DEMO_REWARDS` (`D-38`, `D-39`) y sync docs (`M5`) | ✅ **Completada y verificada (v1.1 · 285/285 tests · 31/31 sim)** |
 
 ---
 
@@ -46,11 +47,10 @@ c:\Users\Admin\Desktop\MINI JUEGOS\
 ├── index.html                                  # Entrada HTML (lang="es-VE", no-referrer, carga src/app/main.js)
 ├── package.json                                # Scripts npm y única dependencia: vite 8.3.8
 ├── vite.config.js                              # base: './', target: 'es2022', assetsInlineLimit: 4096, outDir: 'dist'
-├── PLAN_MAESTRO.md                             # Plan maestro, bitácora y registro de decisiones D-01..D-36
+├── PLAN_MAESTRO.md                             # Plan maestro, bitácora y registro de decisiones D-01..D-40
 ├── GUIA.MD                                     # Este manual técnico y de continuidad
 ├── REGLAS.MD                                   # Constitución operativa, ética, visual, UX y técnica
-├── zona-de-strike-sesion-20261126-1003.json    # Registro histórico de playtest del prototipo de Zona de Strike
-├── dist/                                       # Build de producción generado por Vite (~0,59 MB)
+├── dist/                                       # Build de producción generado por Vite (~0,61 MB)
 │
 ├── src/
 │   ├── rules/                                  # CAPA 1: Reglas puras y matemáticas (SIN DOM, fuente única de números)
@@ -73,8 +73,9 @@ c:\Users\Admin\Desktop\MINI JUEGOS\
 │   │   ├── session.js / pause.js               # Recordatorio de sesión (15/30/60 min) y pausa voluntaria (24h/7d)
 │   │   ├── settings.js / profile.js            # Ajustes de audio/accesibilidad y validación de apodo
 │   │   ├── universe.js / clock.js / config.js  # Equipos/avatares, día local, URLs configurables y clave storage
+│   │   ├── platform.js                         # Fachada principal (`platform.cosmetics` D-39), `createGameContext()` y coordinación de eventos
 │   │   ├── games.js                            # Registro de catálogo de juegos y carga dinámica (`load`)
-│   │   └── testkit.js + *.test.js              # Utilidades y suites de contrato, economía, perfil, misiones y pausa
+│   │   └── testkit.js + *.test.js              # Utilidades y suites (`game-contract`, `fase6`, `m1-regressions`, `m3-regressions`, etc.)
 │   │
 │   ├── app/                                    # CAPA 3: Interfaz de usuario, router, audio y juegos jugables
 │   │   ├── main.js                             # Bootstrap, topbar, pila de pantallas, celebraciones, listeners globales
@@ -119,16 +120,16 @@ c:\Users\Admin\Desktop\MINI JUEGOS\
 | Tarea | Comando estándar | Alternativa directa (sin `npm.ps1`) | Notas |
 |---|---|---|---|
 | Servidor de desarrollo | `npm.cmd run dev` | `node ./node_modules/vite/bin/vite.js` | Sirve en `http://127.0.0.1:5173/` (expone `window.__mjDev` en modo dev) |
-| Build de producción | `npm.cmd run build` | `node ./node_modules/vite/bin/vite.js build` | Genera `dist/` (~115 ms, 135 módulos, ~**0,59 MB** `< 2,5 MB`, code-splitting por juego) |
+| Build de producción | `npm.cmd run build` | `node ./node_modules/vite/bin/vite.js build` | Genera `dist/` (~125 ms, 138 módulos, ~**0,61 MB** `< 2,5 MB`, code-splitting por juego) |
 | Previsualizar build | `npm.cmd run preview` | `node ./node_modules/vite/bin/vite.js preview` | Sirve `dist/` en `http://127.0.0.1:4173/` |
-| Suite de tests unitarios | `npm.cmd test` | `node --test src/` | **268/268 tests** en ~0,8 s (sin navegador, sin dependencias) |
-| Simulación de balance | `npm.cmd run sim` | `node tools/sim/run-all.mjs` | Corre 100.000 rondas/nivel y regenera `tools/sim/out/{results.json,tables.md}` |
+| Suite de tests unitarios | `npm.cmd test` | `node --test src/` | **285/285 tests** en ~0,8 s (sin navegador, sin dependencias) |
+| Simulación de balance | `npm.cmd run sim` | `node tools/sim/run-all.mjs` | Corre 100.000 rondas/nivel y regenera `tools/sim/out/{results.json,tables.md}` (**31/31 OK**, SHA-256 `bf166eda…`) |
 | Simulación rápida (solo lectura) | — | `node tools/sim/run-all.mjs --rounds=20000 --players=200 --no-write` | Verifica balance y tolerancias (±0,5 pp) sin sobrescribir archivos |
-| QA navegador (Plataforma) | `npm.cmd run qa:plataforma` | `node tools/qa/run.mjs` | Requiere `dist/`. Salida por defecto en `tools/qa/out/plataforma` (0 fallos, 0/1.513 externas) |
-| QA navegador (Zona de Strike) | `npm.cmd run qa:zds` | `node tools/qa/zona-de-strike.mjs` | Puerto `4181` / CDP `9341`. **335/335 checks**, práctica, cobro, ponche, recarga y teclado |
-| QA navegador (Subida al Palco) | `npm.cmd run qa:sap` | `node tools/qa/subida-al-palco.mjs` | Puerto `4182` / CDP `9342`. **502/502 checks**, 4 viewports (incl. 375×667), práctica, cobro y recarga |
-| QA navegador (Derby de Jonrones) | `npm.cmd run qa:derby` | `node tools/qa/derby-de-jonrones.mjs` | Puerto `4183` / CDP `9343`, salida `tools/qa/out/ddj/`. **54/54 checks**, 0 scroll en `360×740`/`375×667`/`1280×800` |
-| QA navegador (Fase 6: Ranking, Premios y Equidad) | `npm.cmd run qa:fase6` | `node tools/qa/fase6.mjs` | Puerto `4184` / CDP `9344`, salida `tools/qa/out/fase6/`. **58/58 checks**, canje demo persistido y verificación SHA-256 |
+| QA navegador (Plataforma) | `npm.cmd run qa:plataforma` | `node tools/qa/run.mjs` | Requiere `dist/`. Incluye `320×568` y `#/perfil` con `profile === null` (0 fallos, 0 externas) |
+| QA navegador (Zona de Strike) | `npm.cmd run qa:zds` | `node tools/qa/zona-de-strike.mjs` | Puerto `4181` / CDP `9341`. **335/335 checks**, práctica, cobro, ponche (D-36 en N1/N2), recarga y teclado |
+| QA navegador (Subida al Palco) | `npm.cmd run qa:sap` | `node tools/qa/subida-al-palco.mjs` | Puerto `4182` / CDP `9342`. **502/502 checks**, 4 viewports (incl. 375×667), práctica, cobro (D-36 en T1/T2) y recarga |
+| QA navegador (Derby de Jonrones) | `npm.cmd run qa:derby` | `node tools/qa/derby-de-jonrones.mjs` | Puerto `4183` / CDP `9343`, salida `tools/qa/out/ddj/`. **70/70 checks**, 4 outs (`D-37`), 0 scroll en `360×740`/`375×667`/`1280×800` |
+| QA navegador (Fase 6: Ranking, Premios y Equidad) | `npm.cmd run qa:fase6` | `node tools/qa/fase6.mjs` | Puerto `4184` / CDP `9344`, salida `tools/qa/out/fase6/`. **86/86 checks**, 16 rivales, `DEMO_REWARDS` con confirmación y verificación SHA-256 |
 | Auditoría final de entrega (Fase 7) | `npm.cmd run qa:release` | `node tools/qa/fase7-release.mjs` | Puerto `4185` / CDP `9345`, salida `tools/qa/out/fase7/release-audit.json`. **18/18 checks**, inventario `dist/` + Slow 4G/4× CPU |
 | Verificación de recursos de diseño | `npm.cmd run verify:assets` | `node design/verificar-recursos.mjs` | Valida referencias locales y contraste del UI kit y juegos (`762/762`, 0 rotas) |
 | Prototipo Derby de Jonrones | — | Servir raíz con Vite (`dev`) y abrir `/prototypes/derby-de-jonrones/` | Tecla `D` abre HUD de depuración; QA en `prototypes/derby-de-jonrones/qa/qa.mjs` |
@@ -225,6 +226,12 @@ Sincronizados `PLAN_MAESTRO.md`, `docs/GDD.md`, `docs/CONTEXTO_AGENTES.md`, `doc
 2. Ejecutada regresión integral completa con **0 fallos**: `268/268` tests, `28/28` simulador (huella `b06ec706…`), `762/762` recursos locales, 6/6 runners CDP (`run.mjs`, `zds` 335/335, `sap` 502/502, `derby` 54/54, `fase6` 58/58, `fase7-release` 18/18), `dist/` **0,59 MB** (`235,8 KB` gzip, `< 2,50 MB`), rendimiento móvil Slow 4G + 4× CPU (`FCP`/`LCP` 1.060 ms, `CLS` 0,0387) y auditoría WCAG AA/seguridad/marca/S-06 aprobada.
 3. Redactado informe final de entrega y guía de despliegue estático en **`docs/ENTREGA_FINAL.md`**. Para pasar a premios reales, seguir la hoja de ruta M1–M4 de **`docs/BACKEND_REQUISITOS.md`** y cerrar los 5 bloqueantes de **`REGLAS.MD §8`**.
 
+### Etapa F — Endurecimiento, rebalanceo (`D-36..D-40`) y entrega v1.1 (M1–M5) ✅ Completada
+1. **M1 (QA + BUG-01..19):** eliminado `zona-de-strike-sesion-20261126-1003.json` de raíz (`BUG-19`), endurecido `tools/qa/page-audit.mjs` con `internalOverflow`, `overlaps`, `collapsedText`, `320×568` y verificación de `#/perfil` con `profile === null`.
+2. **M2 (Balance `D-36..D-39`):** meta asegurada solo en N1/T1 (`hasSecuredTarget`), cero metas de 1 paso (`goalPicks/goalFloor ≥ 2`), `FREE_FIRST_ATTEMPT.derby = false`, Derby a 4 outs con tope 2× entrada y ventanas `76→44 ms`, `DERBY_COSMETICS`, ranking unificado a 16 rivales y `DEMO_REWARDS` (`1.500–20.000`). Simulación **31/31 OK** (huella `bf166eda…`).
+3. **M3–M4 (UX & pulido móvil):** lobby juegos primero con entrada directa + botón *"Mapa"*, cosméticos en `#/perfil`/Canvas 2D, modal de confirmación en `#/premios`, ajuste `320×568` / `375×667` en SAP, tabla Derby y pancarta responsiva compartida en `game-shell.css`.
+4. **M5 (Docs Sync & 6 Puertas):** documentación sincronizada (v1.1 / v1.4 Balance), `285/285` tests, `31/31` sim, `verify:assets`, `check_docs.py` y 6/6 runners CDP con 0 fallos.
+
 ---
 
 ## 7. Deuda técnica conocida, riesgos y bloqueantes pre-lanzamiento real
@@ -233,9 +240,8 @@ Sincronizados `PLAN_MAESTRO.md`, `docs/GDD.md`, `docs/CONTEXTO_AGENTES.md`, `doc
 - **Monolitos de UI en juegos previos:** `zona-de-strike/index.js` (923 líneas) y `subida-al-palco/index.js` (1039 líneas) mantienen estado mutable a nivel de módulo y concentran vistas/modales/HUD (ya evitado en `derby-de-jonrones/`, que separa `logic.js`, `renderer.js`, `sfx.js` e `index.js`).
 - **Pendientes menores de plataforma/UI:** revisar saldo duplicado en vista de Resultados, superposición del título del recordatorio sobre `✕`, campo `game` en `DAILY_MISSIONS`, limpieza de la palabra `"trampa"` en la maqueta legada `design/mockups/subida-al-palco.html`, y decidir visibilidad definitiva de sliders de Música/Narrador (actualmente ocultos en `settings.js` mediante `HIDDEN_BUSES`).
 - **Configuración pendiente:** `CONFIG.URL_JUEGO_RESPONSABLE` en `src/platform/config.js` sigue con el marcador `'{URL_JUEGO_RESPONSABLE}'` (actualmente abre modal interno de ayuda).
-- **Simulación v1.4 pendiente (menor):** `FREE_FIRST_ATTEMPT.derby` sigue en `src/rules/economy.js` para conservar la huella v1.3 (`b06ec706…`), mientras `derby-de-jonrones/logic.js` ya cobra la entrada normal tras la práctica guiada (D-35); sincronizar al regenerar `BALANCE.md`.
 
 ### Riesgos y bloqueantes antes de pasar a premios reales (fuera de alcance demo)
 - **Seguridad e integridad (bloqueante para premios reales):** la ejecución actual es 100 % cliente (`localStorage` y PRNG local). Antes de ofrecer premios con valor real es obligatorio migrar RNG (*commit-reveal*), billetera, ranking y validación de rondas a servidor.
 - **Legal y marca:** validación legal de términos y juego responsable, entrega de la URL oficial de juego responsable, registro/revisión de nombres del universo Liga Estelar Parley y obtención de logos vectoriales (SVG/AI/EPS) de Parley.
-- **Ambigüedades documentales a cerrar con el Director:** terminología *"racha"* vs. *"días seguidos"*, umbral de estrellas para tramos/estadios (`D-32`), condición exacta de desbloqueo de ranking y prioridad del modo libre diferido (`D-27`).
+- **Decisiones futuras aplazadas:** umbral de estrellas para tramos/estadios (hoy 1★ abre el siguiente, `D-32`) y modo libre de Zona de Strike (`D-27`). *(Nota: `"días seguidos"` vs. `"racha"` y `FREE_FIRST_ATTEMPT.derby = false` quedaron cerrados en v1.1/M2–M5.)*

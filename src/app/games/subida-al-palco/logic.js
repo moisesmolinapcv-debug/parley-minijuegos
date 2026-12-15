@@ -10,13 +10,14 @@ import {
   generateTower, startClimb, pickCell, cashOut, floorMultiplier, floorPassProbability, reachProbability,
   TOWER_TIERS, DEFAULT_FACTOR,
 } from '../../../rules/towers.js';
-import { towersRoundResult, towersStarsReached } from '../../../rules/towers-result.js';
+import { displayMultiplier } from '../../../rules/mines.js';
+import { towersRoundResult, towersStarsReached, hasSecuredTarget } from '../../../rules/towers-result.js';
 import {
   TOWERS_PRACTICE, startPracticeClimb, pickPracticeCell, cashOutPractice, practiceResult, practiceDisplayFichas,
 } from '../../../rules/towers-practice.js';
 import { newSeed, isSeed, COMMIT_RE, safeStorage } from '../shared/utils.js';
 
-export { newSeed, isSeed, safeStorage, DEFAULT_FACTOR, TOWERS_PRACTICE, TOWERS_STADIUMS, ECONOMY };
+export { newSeed, isSeed, safeStorage, DEFAULT_FACTOR, TOWERS_PRACTICE, TOWERS_STADIUMS, ECONOMY, displayMultiplier, hasSecuredTarget };
 
 export const GAME_ID = 'subida-al-palco';
 export const RECORD_VERSION = 1;
@@ -110,7 +111,7 @@ export function view(record) {
   const floor = climb.floor;
   let trapRows = [];
   if (over) trapRows = practice ? practiceResult(climb).trapCells.map((c) => [c]) : climb.tower.rows.map((r) => [...r.traps]);
-  const stars = practice ? 0 : towersStarsReached(cfg, floor);
+  const stars = practice ? 0 : (climb.status === 'fallen' && !hasSecuredTarget(record.level)) ? 0 : towersStarsReached(cfg, floor);
   return {
     kind: record.kind, practice, cfg, climb, floor, status: climb.status, over, floors, width, traps, goal, entry,
     stars, picks: record.picks, trapRows,
@@ -177,7 +178,7 @@ export function settlement(record) {
   return {
     outcome, usher, cashed: !usher, passed: res.passed, stars: res.stars, payout: res.payout,
     floor: v.floor, entry: record.entry,
-    mult: v.floor > 0 ? floorMultiplier(v.floor, v.width, v.traps) : 0,
+    mult: v.floor > 0 ? displayMultiplier(floorMultiplier(v.floor, v.width, v.traps)) : 0,
     xp: ECONOMY.xp.perAttempt + (res.passed ? ECONOMY.xp.perPass : 0),
   };
 }
@@ -200,7 +201,7 @@ export function probabilityRows(cfg, entry, currentFloor = 0) {
       tag: f === cfg.star3Floor ? '3★' : f === cfg.star2Floor ? '2★' : f === cfg.goalFloor ? 'bandera' : f === cfg.floors ? 'palco' : null,
       now: f === currentFloor,
       fichas: towersPayout(entry, f, cfg.width, cfg.traps),
-      mult: floorMultiplier(f, cfg.width, cfg.traps),
+      mult: displayMultiplier(floorMultiplier(f, cfg.width, cfg.traps)),
       reach: reachProbability(f, cfg.width, cfg.traps),
     };
   });

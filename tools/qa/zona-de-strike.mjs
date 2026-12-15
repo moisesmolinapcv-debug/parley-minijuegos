@@ -10,9 +10,9 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchChrome, waitForHttp } from './cdp.mjs';
-import { pageAudit } from './page-audit.mjs';
+import { pageAudit, collectAuditIssues } from './page-audit.mjs';
 import { defaultState } from '../../src/platform/state.js';
-import { ECONOMY, minesPayout } from '../../src/rules/economy.js';
+import { ECONOMY, minesPayout, newStarRewards } from '../../src/rules/economy.js';
 import { boardFromSeed, levelConfig, entryFor, STORAGE_KEYS } from '../../src/app/games/zona-de-strike/logic.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -143,11 +143,7 @@ async function main() {
 
   async function auditNow(w, name) {
     const a = await evaluate(`(${pageAudit.toString()})({ minFont: 16 })`);
-    const issues = [];
-    if (a.horizontalScroll) issues.push(`scroll horizontal (${a.scrollWidth}px)`);
-    if (a.smallText.length) issues.push(`texto < 16px: ${a.smallText.slice(0, 3).join(' | ')}`);
-    if (a.smallTargets.length) issues.push(`objetivos < 44px: ${a.smallTargets.slice(0, 4).join(' | ')}`);
-    if (a.lowContrast?.length) issues.push(`contraste: ${a.lowContrast.slice(0, 3).join(' | ')}`);
+    const issues = collectAuditIssues(a);
     check(issues.length === 0, `${name} (${w}px): auditoría de accesibilidad${issues.length ? ` → ${issues.join(' ; ')}` : ''}`);
   }
 
@@ -175,7 +171,11 @@ async function main() {
     check(r.cellsIn && r.datosIn && r.datosBottom <= r.cobrarTop && r.sh <= r.ih, `${name} (360×740): tablero entero y los 2 datos a la vista, sin scroll (alto de página ${r.sh} de ${r.ih}; casilla mínima ${r.minCell} px)`);
   }
 
-  for (const [w, hgt] of VIEWPORTS) {
+  const E1 = entryFor(1);
+const cfg1 = levelConfig(1);
+const star1 = newStarRewards(E1, 0, 1).fichas;
+
+for (const [w, hgt] of VIEWPORTS) {
     log(`\n================ ${w}×${hgt} ================`);
     await setViewport(w, hgt);
 
@@ -196,7 +196,7 @@ async function main() {
     await sleep(380);
     check((await text('.zs-globo')).includes('¡Pelota! Cada pelota sube lo que te llevas si cobras.'), 'indicación 2 tras la primera pelota (clic de ratón real)');
     const premio1 = await text('.zs-premio');
-    check(premio1.includes(`${minesPayout(20, 1, 1)}`) && premio1.includes('fichas de práctica'), `"Si cobras ahora" en fichas de práctica: "${premio1}"`);
+    check(premio1.includes(`${minesPayout(E1, 1, 1)}`) && premio1.includes('fichas de práctica'), `"Si cobras ahora" en fichas de práctica: "${premio1}"`);
     await tapCell(0); await tapCell(1);
     check((await text('.zs-globo')).includes('¡Meta! Así se pasa el nivel. Ahora tú decides: cobrar o seguir.'), 'indicación 3 al llegar a la meta (3 pelotas)');
     check(await evaluate(`document.querySelector('.zs-acciones .btn--cobrar') !== null`), 'tras la meta, Cobrar es el botón principal');
@@ -234,18 +234,18 @@ async function main() {
     // ---------------- 2. N1 CON COBRO ----------------
     log('\n== 2. Nivel 1 con cobro ==');
     const tarjeta = await text('.zs-tarjeta');
-    check(tarjeta.includes('Nivel 1 · Novato') && tarjeta.includes('1 ponche escondido') && tarjeta.includes('Meta: 3 pelotas') && tarjeta.includes('Llega a la meta y pasas el nivel.'), `tarjeta del nivel: "${tarjeta.slice(0, 120)}"`);
-    check(await hasBtn('¡A batear! · 20 fichas'), 'botón "¡A batear! · 20 fichas"');
+    check(tarjeta.includes('Nivel 1 · Novato') && tarjeta.includes(`${cfg1.strikes} ponches escondidos`) && tarjeta.includes(`Meta: ${cfg1.goalPicks} pelotas`) && tarjeta.includes('Llega a la meta y pasas el nivel.'), `tarjeta del nivel: "${tarjeta.slice(0, 120)}"`);
+    check(await hasBtn(`¡A batear! · ${E1} fichas`), `botón "¡A batear! · ${E1} fichas"`);
     if (w === 360) await shot('tarjeta-360');
     await auditNow(w, 'Tarjeta');
-    await clickBtn('¡A batear! · 20 fichas');
+    await clickBtn(`¡A batear! · ${E1} fichas`);
     check(await screenIs('.zs-juego'), 'la ronda empieza');
     let rec = await record();
     check(!!rec && rec.charged === true && rec.commit?.length === 64, 'ronda guardada con huella SHA-256 de 64 caracteres');
     check((await text('.zs-tablero')).includes('Ronda verificable'), 'antes del primer toque se ve "Ronda verificable" con la huella');
     check(!(await text('.zs-root')).toLowerCase().includes('hash'), 'la interfaz nunca dice "hash"');
     st = await stored();
-    check(st.wallet.balance === ECONOMY.startingBalance - 20 && st.stats.rounds === 1, `entrada cobrada: saldo ${st.wallet.balance} (1000 − 20), rondas ${st.stats.rounds}`);
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 && st.stats.rounds === 1, `entrada cobrada: saldo ${st.wallet.balance} (1000 − ${E1}), rondas ${st.stats.rounds}`);
     check(await evaluate(`document.querySelector('.zs-root .chip-fichas') === null`), 'el saldo no se ve durante la ronda (dentro del juego)');
     check(await evaluate(`document.querySelector('.topbar .chip-fichas').offsetParent === null`), 'la cabecera de la plataforma tampoco muestra el saldo mientras hay una ronda en curso (D-23)');
     await fitCheck(w, 'Ronda (inicio, con la huella)');
@@ -253,20 +253,20 @@ async function main() {
     await auditNow(w, 'Ronda (inicio)');
     let safe = safeCells(rec);
     await tapCell(safe[0]);
-    check((await text('.zs-premio')).includes(`${minesPayout(20, 1, 1)} fichas`), `"Si cobras ahora: ${minesPayout(20, 1, 1)} fichas"`);
-    check((await text('.zs-meta')).includes('1 de 3 pelotas'), 'barra de meta: "1 de 3 pelotas"');
+    check((await text('.zs-premio')).includes(`${minesPayout(E1, 1, cfg1.strikes)} fichas`), `"Si cobras ahora: ${minesPayout(E1, 1, cfg1.strikes)} fichas"`);
+    check((await text('.zs-meta')).includes(`1 de ${cfg1.goalPicks} pelotas`), `barra de meta: "1 de ${cfg1.goalPicks} pelotas"`);
     check(!(await text('.zs-root')).includes('Ronda verificable'), 'tras el primer toque la huella ya no estorba');
     check(!/[%×]|\d,\d/.test(await text('.zs-root')), 'pantalla de ronda sin "%", "×" ni decimales');
     await fitCheck(w, 'Ronda (tras el primer toque)');
-    await tapCell(safe[1]);
+    for (let i = 1; i < cfg1.goalPicks - 1; i++) await tapCell(safe[i]);
     st = await stored();
     check(st.games.mines.level === 1 && !st.games.mines.stars[1], 'antes de la meta, el nivel todavía no está superado');
-    await tapCell(safe[2]);
+    await tapCell(safe[cfg1.goalPicks - 1]);
     check((await text('.zs-datos')).includes('¡Nivel superado! Cobra tus fichas o sigue por la estrella.'), 'meta: "¡Nivel superado! Cobra tus fichas o sigue por la estrella."');
     check(await evaluate(`document.querySelector('.zs-acciones .btn--cobrar') !== null`), 'Cobrar pasa a ser el botón principal');
     st = await stored();
-    check(st.games.mines.stars[1] === 1 && st.games.mines.level === 2, 'META ASEGURADA: el nivel se guardó en el mismo toque (estrella 1, nivel 2 abierto)');
-    check(st.wallet.balance === ECONOMY.startingBalance - 20 + 10, `la estrella nueva ya pagó su premio: saldo ${st.wallet.balance}`);
+    check(st.games.mines.stars[1] === 1 && st.games.mines.level === 2, 'META ASEGURADA (N1): el nivel se guardó en el mismo toque (estrella 1, nivel 2 abierto)');
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 + star1, `la estrella nueva ya pagó su premio: saldo ${st.wallet.balance}`);
     await fitCheck(w, 'Ronda (meta alcanzada)');
     if (w === 360) await shot('meta-360');
     await auditNow(w, 'Ronda (meta alcanzada)');
@@ -283,14 +283,14 @@ async function main() {
     await clickBtn('Cobrar');
     check(await screenIs('.zs-resultados'), 'al cobrar aparecen los Resultados');
     await sleep(900);
-    const pay = minesPayout(20, 3, 1);
+    const pay = minesPayout(E1, cfg1.goalPicks, cfg1.strikes);
     st = await stored();
-    check(st.wallet.balance === ECONOMY.startingBalance - 20 + 10 + pay, `cuenta de fichas: 1000 − 20 + ${pay} (cobro) + 10 (estrella) = ${st.wallet.balance}`);
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 + star1 + pay, `cuenta de fichas: 1000 − ${E1} + ${pay} (cobro) + ${star1} (estrella) = ${st.wallet.balance}`);
     check(st.xp.total >= ECONOMY.xp.perAttempt + ECONOMY.xp.perPass, `XP por intento y por nivel superado (${st.xp.total})`);
     const res = await text('.zs-resultados');
     check(res.includes('Cobraste, mi pana') && res.includes('Nivel superado'), 'resultado: cobró y superó el nivel');
     check(!/casi/i.test(res), 'Resultados sin "¡casi!"');
-    check(await hasBtn('Siguiente nivel') && await hasBtn('Revancha · 20 fichas') && await hasBtn('Mapa') && await hasBtn('Probabilidades') && await hasBtn('Ver detalle'), 'Resultados: Siguiente nivel (principal), Revancha, Mapa, ℹ y Ver detalle');
+    check(await hasBtn('Siguiente nivel') && await hasBtn(`Revancha · ${E1} fichas`) && await hasBtn('Mapa') && await hasBtn('Probabilidades') && await hasBtn('Ver detalle'), 'Resultados: Siguiente nivel (principal), Revancha, Mapa, ℹ y Ver detalle');
     check(await evaluate(`document.querySelector('.zs-resultados .btn--primario')?.textContent.includes('Siguiente nivel')`), '"Siguiente nivel" es el botón principal');
     await clickBtn('Ver detalle');
     check((await text('.zs-detalle')).toLowerCase().includes('entrada') && (await text('.zs-detalle')).toLowerCase().includes('verificar ronda'), '"Ver detalle": entrada, premio y "Verificar ronda"');
@@ -311,19 +311,18 @@ async function main() {
     if (w === 360) await shot('mapa-360');
     await auditNow(w, 'Mapa');
 
-    // ---------------- 3. PONCHE DESPUÉS DE LA META ----------------
-    log('\n== 3. Ponche después de la meta: el nivel sigue superado ==');
+    // ---------------- 3. PONCHE DESPUÉS DE LA META (N1: D-36 conserva nivel) ----------------
+    log('\n== 3. Ponche después de la meta en N1: el nivel sigue superado ==');
     await open(adult((x) => { x.games.mines.tutorialDone = true; }));
-    check(await screenIs('.zs-mapa'), 'con la práctica hecha, entra al mapa');
-    await clickBtn('Jugar Nivel 1');
-    await clickBtn('¡A batear! · 20 fichas');
+    check(await screenIs('.zs-tarjeta'), 'con la práctica hecha, entra directo a la tarjeta del nivel activo (D-36/M4)');
+    await clickBtn(`¡A batear! · ${E1} fichas`);
     await screenIs('.zs-juego');
     rec = await record();
     safe = safeCells(rec);
-    for (let i = 0; i < 3; i++) await tapCell(safe[i]);
+    for (let i = 0; i < cfg1.goalPicks; i++) await tapCell(safe[i]);
     st = await stored();
-    check(st.games.mines.stars[1] === 1 && st.wallet.balance === 990, 'meta alcanzada: nivel superado y estrella pagada (980 + 10)');
-    await tapCell(safe[3]);
+    check(st.games.mines.stars[1] === 1 && st.wallet.balance === ECONOMY.startingBalance - E1 + star1, `meta alcanzada en N1: nivel superado y estrella pagada (${ECONOMY.startingBalance - E1} + ${star1})`);
+    await tapCell(safe[cfg1.goalPicks]);
     const before = await text('.zs-premio');
     const sc = strikeCell(rec);
     await tapCell(sc);
@@ -337,16 +336,16 @@ async function main() {
     check(await hasBtn('Siguiente nivel') && await evaluate(`document.querySelector('.zs-resultados .btn--primario')?.textContent.includes('Siguiente nivel')`), 'nivel superado con ponche: "Siguiente nivel" es el principal');
     check(await evaluate(`document.querySelectorAll('.zs-mini .K').length === 1 && document.querySelectorAll('.zs-mini .k, .zs-mini .K').length >= 1`), 'se revelan los ponches en "Así estaba la zona"');
     st = await stored();
-    check(st.games.mines.stars[1] === 1 && st.games.mines.level === 2, 'el nivel y la estrella se quedan tras el ponche');
-    check(st.wallet.balance === 990, `se pierden las fichas de la ronda (sin cobro) y el premio de la estrella se mantiene: saldo ${st.wallet.balance}`);
+    check(st.games.mines.stars[1] === 1 && st.games.mines.level === 2, 'el nivel y la estrella se quedan tras el ponche en N1');
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 + star1, `se pierden las fichas de la ronda (sin cobro) y el premio de la estrella se mantiene: saldo ${st.wallet.balance}`);
     if (w === 360) await shot('ponche-tras-meta-360');
     log(`   (dato 1 antes del ponche: "${before}")`);
 
-    // ---------------- 4. RECARGA A MITAD DE RONDA ----------------
-    log('\n== 4. Recarga a mitad de ronda (mismo tablero) ==');
+    // ---------------- 4. RECARGA A MITAD DE RONDA + D-36 EN N2 ----------------
+    log('\n== 4. Recarga a mitad de ronda (mismo tablero) y D-36 en N2 ==');
     await clickBtn('Mapa');
     await clickBtn('Jugar Nivel 2');
-    await clickBtn('¡A batear! · 20 fichas');
+    await clickBtn(`¡A batear! · ${E1} fichas`);
     await screenIs('.zs-juego');
     rec = await record();
     safe = safeCells(rec);
@@ -362,15 +361,15 @@ async function main() {
     check((await balance()) === balBefore, `recargar no cobra otra entrada (saldo ${balBefore})`);
     check(await evaluate(`document.querySelector('.topbar .chip-fichas').offsetParent === null`), 'tras recargar, la ronda reanudada (ctx.round.resume) mantiene oculto el saldo de la cabecera');
     check((await stored()).stats.rounds === 2, 'la ronda reanudada no se cuenta otra vez (rondas = 2: N1 y N2)');
-    check((await text('.zs-premio')).includes(`${minesPayout(20, 2, levelConfig(2).strikes)} fichas`), 'el premio vigente se recupera');
-    // el ponche sigue donde estaba: seguir hasta él
+    check((await text('.zs-premio')).includes(`${minesPayout(E1, 2, levelConfig(2).strikes)} fichas`), 'el premio vigente se recupera');
+    // D-36: en N2 la meta NO es asegurada hasta cobrar
     const sc2 = strikeCell(rec);
     for (const c of safe.slice(2, levelConfig(2).goalPicks)) await tapCell(c);
     st = await stored();
-    check(st.games.mines.stars[2] === 1, 'meta de N2 alcanzada: nivel 2 guardado');
+    check(!st.games.mines.stars[2], 'D-36 en N2: antes de cobrar, las estrellas de N2 NO se guardan');
     await reload();
-    check(await screenIs('.zs-juego') && (await text('.zs-datos')).includes('¡Nivel superado!'), 'recarga justo tras la meta: se reanuda con la meta cumplida');
-    check(await evaluate(`document.querySelector('.zs-acciones .btn--cobrar') !== null`), 'y Cobrar sigue siendo el principal');
+    check(await screenIs('.zs-juego') && (await text('.zs-datos')).includes('¡Meta alcanzada!'), 'recarga en N2 con meta alcanzada: sigue pidiendo cobrar');
+    check(await evaluate(`document.querySelector('.zs-acciones .btn--cobrar') !== null`), 'y Cobrar es el principal');
     await tapCell(sc2);
     await screenIs('.zs-resultados');
     await sleep(400);
@@ -378,7 +377,7 @@ async function main() {
     const lbl = await evaluate(`[...document.querySelectorAll('.zs-mini span')].findIndex((e) => e.className === 'K')`);
     check(lbl === sc2, `el ponche salió en la casilla ${sc2} (fila ${Math.floor(sc2 / 5) + 1}, columna ${(sc2 % 5) + 1}) del tablero de la semilla`);
     st = await stored();
-    check(st.wallet.balance === balBefore + 10 - 0, `fichas: ${balBefore} + 10 (estrella de N2) = ${st.wallet.balance}`);
+    check(!st.games.mines.stars[2] && st.wallet.balance === balBefore, `D-36 en N2: ponche antes de cobrar pierde la ronda (sin estrellas, saldo ${st.wallet.balance})`);
     // recargar en Resultados no paga dos veces
     const balRes = await balance();
     await reload();
@@ -387,6 +386,8 @@ async function main() {
     // ---------------- 5. TECLADO ----------------
     log('\n== 5. Teclado ==');
     await open(adult((x) => { x.games.mines.tutorialDone = true; }));
+    await screenIs('.zs-tarjeta');
+    await clickBtn('Mapa');
     await screenIs('[data-fk="jugar"]');
     await evaluate(`document.querySelector('[data-fk="jugar"]').focus(); true`);
     await key('Enter', 'Enter', 13, false);
@@ -413,22 +414,22 @@ async function main() {
     check(await evaluate(`getComputedStyle(document.activeElement).boxShadow !== 'none'`), 'foco visible en la casilla');
     await key('Enter', 'Enter', 13);
     await sleep(340);
-    check((await text('.zs-meta')).includes('1 de 3 pelotas'), 'Enter destapa la casilla enfocada');
+    check((await text('.zs-meta')).includes(`1 de ${cfg1.goalPicks} pelotas`), 'Enter destapa la casilla enfocada');
     const t2 = safe[1];
     await moveTo(t2);
     await key(' ', 'Space', 32, true);
     await sleep(340);
-    check((await text('.zs-meta')).includes('2 de 3 pelotas'), 'Espacio destapa la casilla enfocada');
+    check((await text('.zs-meta')).includes(`2 de ${cfg1.goalPicks} pelotas`), 'Espacio destapa la casilla enfocada');
     await key('c', 'KeyC', 67, true);
     check(await screenIs('.zs-resultados'), 'C cobra');
     await sleep(700);
     st = await stored();
-    const pay2 = minesPayout(20, 2, 1);
-    check(st.wallet.balance === 980 + pay2, `cuenta: 1000 − 20 + ${pay2} = ${st.wallet.balance}`);
-    check(!(await hasBtn('Siguiente nivel')) && await evaluate(`document.querySelector('.zs-resultados .btn--revancha')?.textContent.includes('Revancha · 20 fichas')`), 'sin meta: el principal es "Revancha · 20 fichas"');
+    const pay2 = minesPayout(E1, 2, cfg1.strikes);
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 + pay2, `cuenta: 1000 − ${E1} + ${pay2} = ${st.wallet.balance}`);
+    check(!(await hasBtn('Siguiente nivel')) && await evaluate(`document.querySelector('.zs-resultados .btn--revancha')?.textContent.includes('Revancha · ${E1} fichas')`), `sin meta: el principal es "Revancha · ${E1} fichas"`);
     check((await evaluate(`document.activeElement?.textContent`)).includes('Revancha'), 'el foco está en el botón principal');
     await key('Enter', 'Enter', 13);
-    check(await screenIs('.zs-juego') && (await balance()) === 980 + pay2 - 20, 'Enter en Resultados activa el principal (Revancha, que dice cuánto cobra)');
+    check(await screenIs('.zs-juego') && (await balance()) === ECONOMY.startingBalance - E1 + pay2 - E1, 'Enter en Resultados activa el principal (Revancha, que dice cuánto cobra)');
     const rec3 = await record();
     check(rec3.seed !== rec.seed, 'la Revancha usa una semilla nueva');
     await key('i', 'KeyI', 73, true);
@@ -441,7 +442,7 @@ async function main() {
     const safe3 = safeCells(rec3);
     await evaluate(`(() => { const a = document.querySelector('.zs-casilla[data-i="${safe3[0]}"]'); const b = document.querySelector('.zs-casilla[data-i="${safe3[1]}"]'); a.click(); b.click(); return true; })()`);
     await sleep(400);
-    check((await text('.zs-meta')).includes('1 de 3 pelotas'), 'toques extra durante la animación se ignoran (1 de 3)');
+    check((await text('.zs-meta')).includes(`1 de ${cfg1.goalPicks} pelotas`), `toques extra durante la animación se ignoran (1 de ${cfg1.goalPicks})`);
     if (w === 360) { await shot('ronda-360'); }
     if (w === 1920) await shot('ronda-1920');
     if (w === 768) await shot('ronda-768');

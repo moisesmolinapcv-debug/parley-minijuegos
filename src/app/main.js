@@ -14,6 +14,7 @@ import { h, fmt } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { avatarMarkup } from './ui/avatar.js';
 import { initModals, openModal, hasOpenModal, closeAllModals } from './ui/modal.js';
+import { createCelebrationQueue } from './ui/celebrations.js';
 import { initFx, applyMotionClasses, announce, toast, confetti, replay } from './ui/fx.js';
 import { currentRoute, onRouteChange, navigate, hrefFor } from './router.js';
 import { ageGateScreen, minorScreen } from './screens/gate.js';
@@ -52,49 +53,7 @@ initModals({ root, container: modalLayer });
 initFx({ getSettings: () => platform.store.get().settings, live, toasts, layer: fxLayer });
 
 // --- Celebraciones (tier large) ----------------------------------------------------------------
-const celebrations = [];
-let pendingLevelUps = [];
-let celebrating = false;
-
-function flushCelebrations() {
-  if (celebrating || platform.isInRound()) return;
-  // La barra de nivel de jugador aun no existe para quien no ha terminado su 1.ª ronda: la subida espera.
-  const levelBarShown = platform.store.get().features.unlocked.includes('playerLevel');
-  if (pendingLevelUps.length && levelBarShown) {
-    const ups = pendingLevelUps;
-    pendingLevelUps = [];
-    const last = ups[ups.length - 1];
-    const fichas = ups.reduce((a, u) => a + u.fichas, 0);
-    const rankUp = [...ups].reverse().find((u) => u.rankChanged);
-    const avatarEl = h('div', { class: 'avatar avatar--grande brillo-rango', html: avatarMarkup(platform.store.get().profile?.avatar, platform.store.get().profile?.team) },
-      h('span', { class: 'avatar__nivel', 'aria-hidden': 'true' }, String(last.level)));
-    celebrations.push({
-      title: rankUp ? `¡Subiste a ${rankUp.rank.name}, pana!` : `¡Subiste al nivel ${last.level}!`,
-      before: avatarEl,
-      body: [
-        h('p', { class: 'modal__numero texto-logo texto-logo--amarillo' }, `+${fmt(fichas)}`),
-        h('p', {}, rankUp ? `Nivel ${last.level}: estrenas el rango ${rankUp.rank.name}. Te ganaste ${fmt(fichas)} fichas por subir.` : `Te ganaste ${fmt(fichas)} fichas por subir de nivel.`),
-      ],
-      announce: rankUp ? `Subiste al nivel ${last.level} y al rango ${rankUp.rank.name}. Más ${fichas} fichas.` : `Subiste al nivel ${last.level}. Más ${fichas} fichas.`,
-    });
-  }
-  const next = celebrations.shift();
-  if (!next) return;
-  celebrating = true;
-  confetti();
-  if (next.announce) announce(next.announce);
-  openModal({
-    title: next.title,
-    titleClass: 'texto-logo texto-logo--amarillo',
-    tone: 'celebracion',
-    before: next.before ?? null,
-    body: next.body,
-    actions: [{ label: '¡Dale!', variant: 'btn--primario', autofocus: true }],
-    onClose: () => { celebrating = false; setTimeout(flushCelebrations, 0); },
-  });
-}
-
-const scheduleCelebrations = () => setTimeout(flushCelebrations, 750); // tras el vuelo de fichas
+const celebrationQueue = createCelebrationQueue({ platform, openModal, confetti, announce });
 
 // --- App (lo que reciben las pantallas) --------------------------------------------------------
 const app = {
@@ -112,14 +71,15 @@ const app = {
     return res;
   },
   resetAll() {
+    celebrationQueue.clear();
     closeAllModals();
+    celebrationQueue.clear();
     platform.resetAll();
     if (location.hash !== hrefFor('lobby')) history.replaceState(null, '', hrefFor('lobby'));
     render(true);
   },
   queueCelebration(c) {
-    celebrations.push(c);
-    scheduleCelebrations();
+    celebrationQueue.push(c);
   },
   /** Enlace de ayuda de juego responsable: {URL_JUEGO_RESPONSABLE} o, si falta, una ayuda interna. */
   responsibleLink({ fk = null, cls = 'enlace' } = {}) {
@@ -158,7 +118,7 @@ function resolveScreen(v) {
   switch (r.name) {
     case 'perfil': return { key: 'perfil', make: () => profileScreen(app) };
     case 'ajustes': return { key: `ajustes:${r.param ?? ''}`, make: () => settingsScreen(app, r.param) };
-    case 'juego': return { key: `juego:${r.param ?? ''}`, make: () => gameScreen(app, r.param) };
+    case 'juego': return { key: `juego:${r.param ?? ''}`, make: () => gameScreen(app, r.param, { initialView: r.sub === 'mapa' ? 'map' : 'play' }) };
     case 'ranking': return { key: 'ranking', make: () => rankingScreen(app) };
     case 'premios': return { key: 'premios', make: () => rewardsScreen(app) };
     case 'equidad': return { key: 'equidad', make: () => fairnessScreen(app) };
@@ -211,14 +171,25 @@ function render(force = false) {
 // --- Eventos de la plataforma (HUD por eventos) ------------------------------------------------
 const { bus } = platform;
 bus.on('state:changed', () => render(false));
-bus.on('level:up', (lu) => { pendingLevelUps.push(lu); scheduleCelebrations(); });
-bus.on('round:ended', () => scheduleCelebrations());
+bus.on('level:up', (lu) => celebrationQueue.pushLevelUp(lu));
+bus.on('round:ended', () => celebrationQueue.schedule());
 bus.on('mission:completed', ({ mission }) => toast({ title: '¡Misión cumplida! Reclama tu premio.', text: mission.text, kind: 'exito', iconName: 'check' }));
 bus.on('weekly:completed', () => toast({ title: '¡Misión semanal cumplida!', text: 'Reclama tu premio en el lobby.', kind: 'premio', iconName: 'trofeo' }));
 bus.on('recharge', ({ added }) => {
   toast({ title: '¡Llegó el relevo del bullpen!', text: `Te repusimos las fichas pa' que sigas jugando (+${fmt(added)}).`, kind: 'premio', iconName: 'ficha' });
   replay(chip, 'fx-pop');
 });
+function notifyWeeklySettlement(s) {
+  if (!s || !s.eligible) return;
+  const v = platform.view();
+  if (v.age !== 'adult') return;
+  const msg = `Semana ${s.weekKey} cerrada: puesto #${s.rank}. +${fmt(s.fichas)} Fichas Parley${s.prizeTitle ? ` (${s.prizeTitle})` : ''}.`;
+  toast({ title: '¡Premio semanal acreditado!', text: msg, kind: 'premio', iconName: 'trofeo', ms: 5500 });
+  announce(msg);
+  if (!s.seen) platform.ranking.acknowledgeSettlement();
+}
+
+bus.on('ranking:settled', notifyWeeklySettlement);
 bus.on('storage:error', () => toast({ title: 'No se pudo guardar', text: 'Tu navegador no deja guardar el progreso.', kind: 'aviso', iconName: 'ajustes' }));
 bus.on('session:reminder', ({ minutes }) => {
   openModal({
@@ -250,6 +221,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // Primer pintado (y después el latido: un recordatorio pendiente se abre sobre la pantalla ya pintada)
 render(true);
+const pendingSettlement = platform.ranking.lastSettlement();
+if (pendingSettlement && !pendingSettlement.seen) notifyWeeklySettlement(pendingSettlement);
 platform.tick();
 document.documentElement.classList.add('app-lista');
 

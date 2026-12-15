@@ -16,13 +16,12 @@ function playTaps(seed, taps) {
   return r;
 }
 
-test('práctica: mismo tablero que el N1 (5×5, 1 ponche, meta 3), gratis y sin premio; regla anunciada', () => {
+test('práctica: tablero guiado (5×5, 1 ponche, meta 3), gratis y sin premio; regla anunciada', () => {
   assert.equal(MINES_PRACTICE.size, 25);
   assert.equal(MINES_PRACTICE.strikes, 1);
   assert.equal(MINES_PRACTICE.goalPicks, 3);
   assert.equal(MINES_PRACTICE.guaranteedPicks, 3);
-  assert.equal(MINES_PRACTICE.strikes, MINES_LEVELS[0].strikes);
-  assert.equal(MINES_PRACTICE.goalPicks, MINES_LEVELS[0].goalPicks);
+  assert.equal(MINES_PRACTICE.referenceLevel, 1);
   for (const k of ['entry', 'payout', 'rankingPoints', 'xp', 'stars']) assert.equal(MINES_PRACTICE[k], 0, k);
   assert.equal(MINES_PRACTICE.rule, 'En la práctica, tus 3 primeros toques siempre son pelota.');
   assert.ok(Object.isFrozen(MINES_PRACTICE));

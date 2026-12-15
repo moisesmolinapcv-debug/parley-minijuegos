@@ -1,26 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEMO_REWARDS, demoRewardById, canRedeemDemoReward, buildDemoReceipt } from './rewards.js';
+import { ECONOMY } from './economy.js';
 
-test('catálogo DEMO_REWARDS: todos marcados PREMIO DEMO con costos enteros positivos', () => {
+test('catálogo DEMO_REWARDS: todos marcados PREMIO DEMO y escalados sobre el saldo inicial (D-39)', () => {
   assert.ok(DEMO_REWARDS.length >= 4);
-  for (const r of DEMO_REWARDS) {
+  assert.ok(DEMO_REWARDS[0].costFichas >= 1500 && DEMO_REWARDS[0].costFichas > ECONOMY.startingBalance);
+  for (let i = 0; i < DEMO_REWARDS.length; i++) {
+    const r = DEMO_REWARDS[i];
     assert.equal(r.badge, 'PREMIO DEMO');
     assert.ok(Number.isInteger(r.costFichas) && r.costFichas > 0);
+    if (i > 0) assert.ok(r.costFichas > DEMO_REWARDS[i - 1].costFichas);
     assert.equal(demoRewardById(r.id), r);
   }
   assert.equal(demoRewardById('no-existe'), null);
 });
 
 test('canRedeemDemoReward valida saldo, pausa y existencia', () => {
-  const r = DEMO_REWARDS[0]; // 400 fichas
-  assert.equal(canRedeemDemoReward(null, { balance: 1000 }).reason, 'not-found');
-  assert.equal(canRedeemDemoReward(r, { balance: 1000, paused: true }).reason, 'paused');
-  const low = canRedeemDemoReward(r, { balance: 250 });
+  const r = DEMO_REWARDS[0]; // 1500 fichas
+  assert.equal(canRedeemDemoReward(null, { balance: 2000 }).reason, 'not-found');
+  assert.equal(canRedeemDemoReward(r, { balance: 2000, paused: true }).reason, 'paused');
+  const low = canRedeemDemoReward(r, { balance: 1000 });
   assert.equal(low.ok, false);
   assert.equal(low.reason, 'insufficient-fichas');
-  assert.equal(low.missing, 150);
-  assert.equal(canRedeemDemoReward(r, { balance: 400 }).ok, true);
+  assert.equal(low.missing, r.costFichas - 1000);
+  assert.equal(canRedeemDemoReward(r, { balance: r.costFichas }).ok, true);
 });
 
 test('buildDemoReceipt genera comprobante determinista etiquetado PREMIO DEMO', () => {

@@ -6,6 +6,7 @@ import '../shared/game-shell.css';
 import './sap.css';
 import { h, fmt } from '../../ui/dom.js';
 import { icon, ICONS } from '../../ui/icons.js';
+import { hasOpenModal } from '../../ui/modal.js';
 import { createSfx } from './sfx.js';
 import { sha256Hex, sha256HexSync } from '../shared/sha256.js';
 import * as L from './logic.js';
@@ -89,15 +90,15 @@ function applySettings() {
 function estrellas(n, { cls = '' } = {}) {
   return [0, 1, 2].map((i) => h('img', { class: i < n ? cls : `${cls} vacia`.trim(), src: ICONS.estrella, alt: '', width: 24, height: 24 }));
 }
-function chipFichas(value) {
-  return h('span', { class: 'chip-fichas', 'data-saldo': '', 'aria-label': `${fmt(value)} Fichas Parley` }, icon('ficha'), h('span', { 'data-num': '' }, fmt(value)));
-}
 function infoButton(onClick) {
   return h('button', { class: 'btn btn--fantasma zs-info', type: 'button', onclick: onClick, 'aria-haspopup': 'dialog' },
-    h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades');
+    h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), h('span', { class: 'zs-info__txt' }, 'Probabilidades'));
 }
-function setHud({ title, sub, info, chip }) {
-  const right = h('div', { class: 'zs-hud__der' }, chip ? chipFichas(ctx.wallet.balance) : null, info ? infoButton(() => openPanel()) : null);
+function mapHudButton(onClick) {
+  return h('button', { class: 'btn btn--fantasma zs-hud__mapa', type: 'button', onclick: onClick }, 'Mapa');
+}
+function setHud({ title, sub, info, map }) {
+  const right = h('div', { class: 'zs-hud__der' }, map ? mapHudButton(map) : null, info ? infoButton(() => openPanel()) : null);
   hudBox.replaceChildren(h('div', { class: 'zs-hud' },
     h('div', { class: 'hud__centro zs-hud__titulo' }, h('span', { class: 'hud__juego' }, title), h('span', { class: 'hud__nivel' }, sub)),
     right));
@@ -248,7 +249,8 @@ function fitTower() {
   const cur = marco.getBoundingClientRect().height;
   // Debajo de Cobrar queda el relleno inferior de la página (~16 px); en Resultados hay más cosas debajo del botón.
   const room = innerHeight - (res ? 10 : 22) - target.getBoundingClientRect().bottom;
-  const next = Math.round(Math.max(res ? 150 : 180, Math.min(res ? 420 : 620, cur + room)));
+  const minH = res ? 150 : 210;
+  const next = Math.round(Math.max(minH, Math.min(res ? 420 : 620, cur + room)));
   if (Math.abs(next - cur) > 1) marco.style.height = `${next}px`;
 }
 let fitPending = false;
@@ -282,7 +284,7 @@ function showMap() {
       h('div', { class: 'zs-tramo__cabecera' }, h('h2', {}, st.name), h('p', {}, `Estadio ${st.id} · entrada ${fmt(L.entryFor(first))} fichas`)),
       h('ol', { class: 'sp-torres' }, items));
   });
-  const main = h('main', { class: 'zs-mapa' },
+  const main = h('div', { class: 'zs-mapa' },
     h('div', { class: 'zs-mapa__resumen panel' },
       h('span', { class: 'total', 'aria-label': `${total} de ${max} estrellas` }, icon('estrella'), `${total} / ${max}`),
       h('button', { class: 'btn btn--primario', type: 'button', 'data-fk': 'jugar', onclick: () => showCard(current.level) }, `Jugar Torre ${current.level}`)),
@@ -291,7 +293,7 @@ function showMap() {
       h('li', {}, h('i', { style: { background: '#53CC55' } }), 'Superada'),
       h('li', {}, h('i', { style: { background: '#F5E525' } }), 'Abierta'),
       h('li', {}, h('i', { style: { background: '#2A3358', 'border-style': 'dashed' } }), 'Con candado: Supera la torre anterior')));
-  setHud({ title: 'Subida al Palco', sub: 'Mapa de estadios', chip: true });
+  setHud({ title: 'Subida al Palco', sub: 'Mapa de estadios' });
   show('map', main);
   focusIn('[data-fk="jugar"]');
 }
@@ -326,7 +328,7 @@ function showCard(level, message = '') {
       : h('button', { class: 'btn btn--primario btn--grande btn--bloque', type: 'button', disabled: true }, `¡Pa' arriba! · ${fmt(entry)} fichas`);
   const demo = L.view({ ...L.newRoundRecord({ level, seed: '0000000000000000' }) });
   const nuevoTramo = L.isNewTier(level);
-  const main = h('main', { class: 'zs-tarjeta-pantalla' },
+  const main = h('div', { class: 'zs-tarjeta-pantalla' },
     h('section', { class: 'zs-tarjeta panel', 'aria-label': `Torre ${cfg.tower}` },
       h('h2', { class: 'zs-tarjeta__titulo' }, `${cfg.stadiumName} · Torre ${cfg.tower}`),
       cfg.isBossTower ? h('p', { class: 'sp-jefe' }, h('img', { src: JEFES[cfg.stadium], alt: '', width: 56, height: 56 }), `Torre jefe: ${cfg.bossTowerName}`) : null,
@@ -338,13 +340,12 @@ function showCard(level, message = '') {
           h('li', { 'aria-label': `Estrellas de la torre: ${stars} de 3` }, h('span', { class: 'zs-barra-estrella__estrellas', 'aria-hidden': 'true' }, estrellas(stars)))),
         h('div', { class: 'sp-mini-caja' }, miniTower(demo))),
       cfg.width - cfg.traps === 1 ? h('p', { class: 'sp-aviso-uno' }, 'Aquí hay un solo puesto libre por piso.') : null,
-      h('p', { class: 'zs-regla' }, 'Llega a la bandera y pasas la torre.'),
+      h('p', { class: 'zs-regla' }, L.hasSecuredTarget(level) ? 'Llega a la bandera y pasas la torre.' : 'Llega a la bandera y cobra para pasar la torre.'),
       play,
       h('p', { class: 'zs-aviso-error', role: 'status' }, message),
-      h('div', { class: 'zs-fila-sec' },
-        h('button', { class: 'btn btn--fantasma', type: 'button', onclick: () => openPanel() }, h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades'),
-        h('button', { class: 'btn btn--fantasma', type: 'button', onclick: showMap }, 'Mapa'))));
-  setHud({ title: towerTitle(level), sub: stadiumName(level), chip: true });
+      h('div', { class: 'zs-fila-sec zs-fila-sec--una' },
+        h('button', { class: 'btn btn--fantasma', type: 'button', onclick: () => openPanel() }, h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades'))));
+  setHud({ title: towerTitle(level), sub: stadiumName(level), map: showMap });
   show('card', main);
   focusIn('[data-fk="subir"]');
 }
@@ -406,14 +407,14 @@ function showPlay(rec) {
   p.datos = h('section', { class: 'zs-datos panel', 'aria-label': v.practice ? 'Tu práctica' : 'Tu ronda' });
   p.acciones = h('div', { class: 'zs-acciones' });
   p.cobrar = h('button', { class: 'btn zs-cobrar-sec', type: 'button', 'data-fk': 'cobrar', onclick: onCash }, 'Cobrar');
-  p.seguir = h('button', { class: 'btn btn--fantasma btn--bloque', type: 'button', 'data-fk': 'seguir', onclick: () => focusSeat() }, 'Seguir subiendo');
+  p.seguir = h('button', { class: 'btn btn--fantasma btn--bloque sp-seguir', type: 'button', 'data-fk': 'seguir', onclick: () => focusSeat() }, 'Seguir subiendo');
   // Mirar la torre (deslizar) nunca elige un puesto: un arrastre anula el toque siguiente.
   p.tower.box.addEventListener('pointerdown', (e) => { p.dragged = false; p.startXY = [e.clientX, e.clientY]; }, { passive: true });
   p.tower.box.addEventListener('pointermove', (e) => {
     if (p.startXY && Math.hypot(e.clientX - p.startXY[0], e.clientY - p.startXY[1]) > 8) p.dragged = true;
   }, { passive: true });
   p.tower.box.addEventListener('keydown', onTowerKey);
-  const main = h('main', { class: `zs-juego sp-juego${v.practice ? ' zs-juego--practica' : ''}` }, p.aviso, p.tablero, p.datos, p.acciones);
+  const main = h('div', { class: `zs-juego sp-juego${v.practice ? ' zs-juego--practica' : ''}` }, p.aviso, p.tablero, p.datos, p.acciones);
   setHud(v.practice
     ? { title: 'Práctica', sub: 'Subida al Palco', info: true }
     : { title: towerTitle(rec.level), sub: stadiumName(rec.level), info: true });
@@ -438,6 +439,7 @@ function refresh(v, { first = false, instant = false, newFloor = null, reveal = 
     p.tablero.append(h('p', { class: 'zs-pie-tablero' }, `Ronda verificable · huella ${S.rec.commit.slice(0, 8)}…${S.rec.commit.slice(-4)}`));
   }
   scrollToFloor(p.tower, v.over ? Math.max(1, v.floor) : v.floor + 1, instant);
+  scheduleFit();
 }
 
 function focusSeat(noScroll = false) {
@@ -512,7 +514,10 @@ function renderDatos(v, { first = false } = {}) {
       h('span', { class: 'zs-premio__valor' }, icon('ficha'), num, ' ', h('small', {}, v.practice ? 'fichas de práctica' : 'fichas')));
   let msg = null;
   if (!v.practice && v.goalReached) {
-    const txt = p.msg === 'estrella' ? '¡Estrella! Es tuya.' : v.stars >= 3 ? '¡Tres estrellas! Ya puedes cobrar tus fichas.' : '¡Torre superada! Cobra tus fichas o sigue por la estrella.';
+    const secured = L.hasSecuredTarget(S.rec.level);
+    const txt = secured
+      ? (p.msg === 'estrella' ? '¡Estrella! Es tuya.' : v.stars >= 3 ? '¡Tres estrellas! Ya puedes cobrar tus fichas.' : '¡Torre superada! Cobra tus fichas o sigue por la estrella.')
+      : (p.msg === 'estrella' ? '¡Otra estrella en juego! Cobra para asegurarla.' : v.stars >= 3 ? '¡Tres estrellas! Cobra para pasar la torre.' : '¡Bandera alcanzada! Cobra ahora para pasar la torre.');
     msg = h('p', { class: 'zs-mensaje-meta' }, txt);
   }
   fill(p.datos, premio, heightBar(v), msg);
@@ -565,7 +570,7 @@ function onSeat(f, c) {
   L.saveRecord(storage, rec); // DG-02: la elección queda guardada antes que nada
   S.rec = rec;
   const ev = r.events;
-  if (rec.kind === 'normal' && ev.stars > rec.savedStars) rec = saveStars(rec, ev.stars); // META ASEGURADA y estrellas por alcance
+  if (rec.kind === 'normal' && L.hasSecuredTarget(rec.level) && ev.stars > rec.savedStars) rec = saveStars(rec, ev.stars); // META ASEGURADA solo en Torre 1 (D-36)
   const v = L.view(rec);
   p.msg = ev.starJustReached ? 'estrella' : '';
   if (ev.usher) {
@@ -594,10 +599,14 @@ function onSeat(f, c) {
   if (ev.goalJustReached) {
     sfx.play('goal');
     if (!v.practice) showBanner();
-    say(v.practice ? 'Bandera alcanzada. Ahora tú decides: cobrar o seguir.' : `Torre superada. Si cobras ahora: ${fmt(v.cashNow)} fichas.`);
+    say(v.practice
+      ? 'Bandera alcanzada. Ahora tú decides: cobrar o seguir.'
+      : L.hasSecuredTarget(rec.level)
+        ? `Torre superada. Si cobras ahora: ${fmt(v.cashNow)} fichas.`
+        : `Bandera alcanzada. Cobra ahora para pasar la torre (${fmt(v.cashNow)} fichas).`);
   } else if (ev.starJustReached) {
     sfx.play('star');
-    say('Estrella. Es tuya.');
+    say(L.hasSecuredTarget(rec.level) ? 'Estrella. Es tuya.' : 'Alcanzaste otra estrella. Cobra para asegurarla.');
   } else {
     say(`Puesto libre. Subes al piso ${v.floor}. Si cobras ahora: ${fmt(v.cashNow)} fichas.`);
   }
@@ -605,7 +614,7 @@ function onSeat(f, c) {
 }
 
 function saveStars(rec, stars) {
-  const res = ctx.progress.completeLevel({ level: rec.level, stars });
+  const res = ctx.progress.completeLevel({ level: rec.level, stars, countPass: rec.savedStars === 0 });
   const next = { ...rec, savedStars: stars, starFichas: rec.starFichas + (res.fichas ?? 0), newStars: rec.newStars + (res.newStars ?? 0), xpStars: rec.xpStars + (res.xp ?? 0) };
   L.saveRecord(storage, next);
   S.rec = next;
@@ -613,9 +622,11 @@ function saveStars(rec, stars) {
 }
 
 function showBanner() {
-  const b = h('div', { class: 'zs-pancarta zs-pancarta--sobre', role: 'status' }, h('img', { src: pancartaImg, alt: '' }), h('p', { class: 'zs-pancarta__texto' }, '¡Torre superada!'));
-  S.p.tablero.prepend(b);
-  later(() => b.remove(), 1900);
+  const secured = L.hasSecuredTarget(S.rec?.level ?? 1);
+  const b = h('div', { class: 'zs-pancarta zs-pancarta--sobre', role: 'status' }, h('img', { src: pancartaImg, alt: '' }), h('p', { class: 'zs-pancarta__texto' }, secured ? '¡Torre superada!' : '¡Bandera alcanzada!'));
+  S.p.datos.append(b);
+  scheduleFit();
+  later(() => { b.remove(); scheduleFit(); }, 1900);
 }
 
 function onCash() {
@@ -730,11 +741,10 @@ function showResults(rec, resumed = false) {
     leaveResults(() => beginRound(level));
   };
   const rematch = (primary) => h('button', { class: primary ? 'btn btn--revancha btn--grande btn--bloque' : 'btn btn--revancha', type: 'button', 'data-fk': primary ? 'principal' : 'revancha', onclick: rematchAction }, rematchLabel);
-  const mapBtn = h('button', { class: 'btn btn--fantasma', type: 'button', onclick: () => leaveResults(showMap) }, 'Mapa');
   const detalle = h('section', { class: 'zs-detalle panel', hidden: true, 'aria-label': 'Detalle de la ronda' },
     fila('Entrada', `${fmt(entry)} fichas`),
     fila('Pisos subidos', String(v.floor)),
-    fila('Premio', v.floor > 0 ? `×${NF2.format(floorMultiplier(v.floor, v.width, v.traps))}` : '—'),
+    fila('Premio', v.floor > 0 ? `×${NF2.format(L.displayMultiplier(floorMultiplier(v.floor, v.width, v.traps)))}` : '—'),
     fila('Fichas de la ronda', fmt(st.paid)),
     rec.starFichas > 0 ? fila('Por estrellas nuevas', `+${fmt(rec.starFichas)}`) : null,
     fila('Nivel de jugador', `+${fmt(st.xpTotal)}`),
@@ -758,7 +768,7 @@ function showResults(rec, resumed = false) {
   const tower = buildTower(v, { interactive: false });
   tower.box.classList.add('sp-torre--res');
   paintTower(tower, v, { reveal: true });
-  const main = h('main', { class: `zs-resultados sp-resultados sp-res--${st.outcome}${passed ? ' sp-res--superada' : ''}` },
+  const main = h('div', { class: `zs-resultados sp-resultados sp-res--${st.outcome}${passed ? ' sp-res--superada' : ''}` },
     passed ? h('div', { class: 'zs-pancarta sp-pancarta-res' }, h('img', { src: pancartaImg, alt: '' }), h('p', { class: 'zs-pancarta__texto' }, '¡Torre superada!')) : null,
     globo({ avatar, texto: phrase }),
     premio,
@@ -766,23 +776,21 @@ function showResults(rec, resumed = false) {
       h('h2', { id: 'sp-t-rev' }, 'Aquí estaban los ujieres'), h('div', { class: 'sp-marco sp-marco--res' }, tower.box)),
     h('div', { class: 'zs-resultados__botones' },
       passed ? (last ? mapOnly : next) : rematch(true),
-      h('div', { class: `zs-fila-sec${passed ? '' : ' zs-fila-sec--una'}` }, passed ? rematch(false) : null, mapBtn),
+      passed ? h('div', { class: 'zs-fila-sec zs-fila-sec--una' }, rematch(false)) : null,
       h('div', { class: 'zs-enlaces' },
         h('button', { type: 'button', class: 'zs-enlace-info', onclick: () => openPanel() }, h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades'),
         detalleBtn),
       detalle));
-  setHud({ title: 'Resultados', sub: towerTitle(level), chip: true });
+  setHud({ title: 'Resultados', sub: towerTitle(level), map: () => leaveResults(showMap) });
   show('results', main);
   S.rematch = rematchAction;
   S.ending = false;
   S.resTower = tower;
   scrollToFloor(tower, Math.max(1, v.floor), true);
-  const chipNum = hudBox.querySelector('[data-num]');
   if (!resumed) {
     countTo(numNode, 0, st.paid, { dur: 700 });
     if (st.paid > 0) {
-      countTo(chipNum, Math.max(0, ctx.wallet.balance - st.paid), ctx.wallet.balance, { dur: 800 });
-      later(() => flyChips(premio, hudBox.querySelector('.chip-fichas'), st.stars >= 1 ? 10 : 6), 120);
+      later(() => flyChips(premio, document.querySelector('.topbar .chip-fichas'), st.stars >= 1 ? 10 : 6), 120);
       later(() => sfx.play('crowd'), 80);
     }
     if (passed) sfx.play(st.stars >= 2 ? 'star' : 'goal');
@@ -832,18 +840,23 @@ function openPanel() {
     h('thead', {}, h('tr', {}, ['Piso', 'Te llevas', 'Premio', 'Llegar'].map((t) => h('th', { scope: 'col' }, t)))),
     h('tbody', {}, rows.map((r) => h('tr', { class: r.now && inRound ? 'actual' : '' },
       h('td', {}, `${r.f}${r.now && inRound ? ' · ahora' : ''}${r.tag === 'bandera' ? ' · bandera' : r.tag === '2★' ? ' · ★★' : r.tag === '3★' ? ' · ★★★' : r.tag === 'palco' ? ' · palco' : ''}`),
-      h('td', {}, fmt(r.fichas)), h('td', {}, `×${NF2.format(r.mult)}`), h('td', {}, pct(r.reach, 1))))));
+      h('td', {}, fmt(r.fichas)), h('td', {}, `×${NF2.format(L.displayMultiplier(r.mult))}`), h('td', {}, pct(r.reach, 1))))));
+  const secured = L.hasSecuredTarget(level);
   const reglas = h('ul', { class: 'zs-reglas' },
     h('li', {}, 'Cada torre tiene un solo tramo para todos sus pisos. Al empezar la ronda se fija dónde está el ujier de cada piso, y no cambia nunca ni depende de lo que elijas.'),
     h('li', {}, 'Eliges un puesto por piso. Si está libre, subes y sube lo que te llevas; puedes cobrar desde el primer piso.'),
-    h('li', {}, 'Llegas a la bandera y pasas la torre en ese mismo piso, aunque luego salga el ujier. En ese caso pierdes las fichas de la ronda, pero no la torre ni las estrellas.'),
-    h('li', {}, 'Las estrellas se quedan al alcanzarlas; su premio fijo se paga aunque salga el ujier. Las fichas de la ronda solo se ganan al cobrar o al llegar al palco.'),
+    h('li', {}, secured
+      ? 'En la Torre 1, llegas a la bandera y pasas la torre en ese mismo piso, aunque luego salga el ujier. En ese caso pierdes las fichas de la ronda, pero no la torre ni las estrellas.'
+      : 'Desde la Torre 2, debes cobrar en la bandera o más arriba (o llegar al palco) para pasar la torre y conservar tus estrellas. Si sale ujier antes de cobrar, pierdes la ronda.'),
+    h('li', {}, secured
+      ? 'En la Torre 1 las estrellas se quedan al alcanzarlas; su premio fijo se paga aunque salga el ujier. Las fichas de la ronda solo se ganan al cobrar o al llegar al palco.'
+      : 'Las estrellas de 1★, 2★ y 3★ se ganan al cobrar en o por encima de su piso (o al llegar al palco).'),
     h('li', {}, 'Cada ronda, incluida la Revancha, cuesta la entrada del estadio. El cobro se redondea hacia abajo y tiene un tope por ronda.'),
     h('li', {}, 'No hay ayudas ni trucos, y las probabilidades son fijas: no cambian según cómo juegues.'));
   const body = [
     h('h2', { id: 'zs-t-prob', class: 'zs-modal__titulo' }, practice ? 'Probabilidades · Práctica' : `Probabilidades · ${cfg.stadiumName}, Torre ${cfg.tower}`),
     h('button', { class: 'btn btn--icono btn--fantasma zs-modal__cerrar', type: 'button', 'aria-label': 'Cerrar', 'data-fk': 'cerrar', onclick: () => closePanel(true) }, icon('cerrar')),
-    h('p', { class: 'zs-regla' }, 'Llega a la bandera y pasas la torre.'),
+    h('p', { class: 'zs-regla' }, secured ? 'Llega a la bandera y pasas la torre.' : 'Llega a la bandera y cobra para pasar la torre.'),
     h('p', { class: 'destacado' }, ahora),
     h('p', {}, `Tramo ${L.TIER_LABELS[cfg.tier]}: ${plural(W, 'puesto', 'puestos')} y ${plural(T, 'ujier', 'ujieres')} por piso. `,
       floor >= goal ? 'Ya pasaste la torre. ' : ['Superar la torre (bandera en el piso ', String(goal), ') desde aquí: '],
@@ -851,7 +864,7 @@ function openPanel() {
       floor >= goal ? null : '. ', 'Llegar al palco desde aquí: ', h('strong', { class: 'texto-premio' }, pct(reachTop, 2)),
       `. Entrada: ${fmt(entry)} fichas${practice ? ' (la práctica no cobra nada)' : ''}.`),
     h('p', {}, `Premio del palco: ${fmt(palcoFichas)} fichas${palcoFichas >= cap ? ` (llegaste al tope por ronda: ${fmt(cap)} fichas)` : `. Tope por ronda: ${fmt(cap)} fichas`}.`),
-    tabla,
+    h('div', { class: 'zs-tabla-wrap', 'data-qa-scrollable': '' }, tabla),
     h('p', { class: 'zs-formula' }, h('b', {}, 'Cómo se calcula: '), `premio = ${String(L.DEFAULT_FACTOR).replace('.', ',')} × (${W} ÷ ${W - T}) elevado al piso; te llevas la entrada × el premio, redondeado hacia abajo. «Llegar» es la probabilidad de pasar esos pisos seguidos desde el primero.`),
     h('h3', { class: 'zs-modal__sub' }, 'Reglas completas'),
     reglas,
@@ -887,7 +900,7 @@ function verifySection(rec, v) {
 function openVerify() {
   const rec = S.rec;
   const v = rec ? L.view(rec) : null;
-  const ujieres = v ? v.trapRows.map((t, i) => `piso ${i + 1}, puesto ${t[0] + 1}`) : [];
+  const ujieres = v ? v.trapRows.map((t, i) => `piso ${i + 1}: ${t.length > 1 ? 'puestos' : 'puesto'} ${t.map((c) => c + 1).join(', ')}`) : [];
   mountModal([
     h('h2', { id: 'zs-t-prob', class: 'zs-modal__titulo' }, 'Verificar ronda'),
     h('button', { class: 'btn btn--icono btn--fantasma zs-modal__cerrar', type: 'button', 'aria-label': 'Cerrar', 'data-fk': 'cerrar', onclick: () => closePanel(true) }, icon('cerrar')),
@@ -929,7 +942,7 @@ function scrollTowerBy(dir) {
 }
 
 function handleKey(e) {
-  if (disposed || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (disposed || e.altKey || e.ctrlKey || e.metaKey || hasOpenModal()) return;
   if (modalEl) {
     if (e.key === 'Escape') { e.preventDefault(); closePanel(true); return; }
     if (e.key === 'Tab') {
@@ -970,7 +983,7 @@ function resume() {
       let rec = round;
       S.rec = rec;
       const v = L.view(rec);
-      if (v.stars > rec.savedStars) rec = saveStars(rec, v.stars);
+      if (L.hasSecuredTarget(rec.level) && v.stars > rec.savedStars) rec = saveStars(rec, v.stars);
       if (v.over) {
         const done = rec.settled ? rec : settleRound(rec);
         showResults(done, true);
@@ -984,7 +997,9 @@ function resume() {
   const prac = L.loadRecord(storage, 'practice');
   if (prac) { showPlay(prac); return; }
   if (!ctx.progress.get().tutorialDone) { startPractice(); return; }
-  showMap();
+  if (ctx.initialView === 'map') { showMap(); return; }
+  const curLevel = Math.min(L.LAST_LEVEL, Math.max(1, ctx.progress.get().level ?? 1));
+  showCard(curLevel);
 }
 
 export default {

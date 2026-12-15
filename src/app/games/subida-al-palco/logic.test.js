@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './logic.js';
 import { towersPayout, newStarRewards } from '../../../rules/economy.js';
+import { floorMultiplier } from '../../../rules/towers.js';
+import { displayMultiplier } from '../../../rules/mines.js';
 
 const SEED = '00112233445566ff';
 const mkStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
@@ -40,15 +42,16 @@ test('cobro: la liquidación sale de towersPayout', () => {
   r = playUntil(r, 3);
   r = L.applyCashout(r);
   const s = L.settlement(r);
-  assert.equal(s.payout, towersPayout(20, 3, 4, 1));
+  assert.equal(s.payout, towersPayout(L.entryFor(1), 3, 4, 1));
   assert.equal(s.passed, true);
   assert.equal(s.outcome, 'cobro-superado');
 });
 
-test('ujier tras la bandera: torre superada, estrellas por alcance y sin fichas de ronda', () => {
-  const cfg = L.levelConfig(1);
+test('D-36 ujier tras la bandera: Torre 1 conserva torre y estrellas; Torre 2+ exige cobrar', () => {
+  assert.equal(L.hasSecuredTarget(1), true);
+  const cfg1 = L.levelConfig(1);
   let r = L.newRoundRecord({ level: 1, seed: SEED });
-  r = playUntil(r, cfg.goalFloor);
+  r = playUntil(r, cfg1.goalFloor);
   assert.equal(L.view(r).goalReached, true);
   r = playUntil(r, 1, { avoid: false });
   const s = L.settlement(r);
@@ -56,6 +59,18 @@ test('ujier tras la bandera: torre superada, estrellas por alcance y sin fichas 
   assert.equal(s.outcome, 'ujier-tras-meta');
   assert.ok(s.stars >= 1);
   assert.equal(s.passed, true);
+
+  assert.equal(L.hasSecuredTarget(2), false);
+  const cfg2 = L.levelConfig(2);
+  let r2 = L.newRoundRecord({ level: 2, seed: SEED });
+  r2 = playUntil(r2, cfg2.goalFloor);
+  r2 = playUntil(r2, 1, { avoid: false });
+  const s2 = L.settlement(r2);
+  assert.equal(s2.payout, 0);
+  assert.equal(s2.outcome, 'ujier');
+  assert.equal(s2.stars, 0);
+  assert.equal(s2.passed, false);
+  assert.equal(L.view(r2).stars, 0);
 });
 
 test('ujier antes de la bandera: sin estrellas', () => {
@@ -75,7 +90,7 @@ test('llegar a la cima: estado top y cobro del palco', () => {
   assert.equal(v.status, 'top');
   const s = L.settlement(r);
   assert.equal(s.outcome, 'palco');
-  assert.equal(s.payout, towersPayout(20, v.floors, v.width, v.traps));
+  assert.equal(s.payout, towersPayout(L.entryFor(1), v.floors, v.width, v.traps));
 });
 
 test('la práctica: pisos 1 y 2 nunca tienen ujier en el puesto elegido (muchas semillas)', () => {
@@ -149,4 +164,31 @@ test('isNewTier marca la primera torre y los cambios de tramo', () => {
   assert.equal(L.isNewTier(1), true);
   assert.equal(L.isNewTier(2), true);
   assert.equal(L.isNewTier(4), true);
+});
+
+test('BUG-08: settlement y probabilityRows truncan multiplicadores con displayMultiplier (sin redondear hacia arriba)', () => {
+  // En N1 (4 puestos, 1 ujier), piso 3: 0.97 * (4/3)^3 = 2.299259... -> debe truncarse a 2.29, nunca 2.30
+  const raw = floorMultiplier(3, 4, 1);
+  assert.ok(raw > 2.299 && raw < 2.3);
+  assert.equal(displayMultiplier(raw), 2.29);
+  assert.equal(L.displayMultiplier(raw), 2.29);
+
+  let r = L.newRoundRecord({ level: 1, seed: SEED });
+  r = playUntil(r, 3);
+  r = L.applyCashout(r);
+  assert.equal(L.settlement(r).mult, 2.29);
+
+  const cfg1 = L.levelConfig(1);
+  const rows1 = L.probabilityRows(cfg1, L.entryFor(1), 3);
+  assert.equal(rows1[2].mult, 2.29);
+
+  for (let lvl = 1; lvl <= L.LAST_LEVEL; lvl++) {
+    const cfg = L.levelConfig(lvl);
+    const rows = L.probabilityRows(cfg, L.entryFor(lvl));
+    for (const row of rows) {
+      const exact = floorMultiplier(row.f, cfg.width, cfg.traps);
+      assert.equal(row.mult, displayMultiplier(exact));
+      assert.ok(row.mult <= exact + 1e-12);
+    }
+  }
 });

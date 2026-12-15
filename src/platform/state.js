@@ -2,7 +2,7 @@
 // El estado es un objeto JSON plano. Todo lo que viene de localStorage pasa por sanitizeState:
 // un campo corrupto vuelve a su valor por defecto sin tumbar el resto del progreso.
 
-import { ECONOMY, FEATURE_IDS, unlockedFeatures } from '../rules/economy.js';
+import { ECONOMY, FEATURE_IDS, unlockedFeatures, cosmeticById, derbyCosmeticUnlocksForLevel } from '../rules/economy.js';
 import { defaultSettings, sanitizeSettings } from './settings.js';
 import { sanitizeProfile } from './profile.js';
 import { localDayIndex } from './clock.js';
@@ -26,8 +26,9 @@ export function defaultState({ now = Date.now(), prefersReducedMotion = false } 
     clock: { maxDay: null }, // mayor día local visto: si la fecha retrocede, el bono se bloquea
     missions: null, // { day, date, ids, counters, completed, claimed, swapUsed, swappedOut, games }
     weekly: null, // { week, completed, claimed }
-    ranking: { week: null, points: 0 }, // puntos = premios de ronda de la semana (Fase 6)
+    ranking: { week: null, points: 0, hadActivity: false, lastSettlement: null }, // puntos = premios de ronda de la semana (Fase 6)
     rewards: { redeemed: [] }, // comprobantes de PREMIOS DEMO canjeados (Fase 6)
+    cosmetics: { owned: [], equipped: {} }, // cosméticos desbloqueados y equipados (D-39)
     history: [], // últimas 10 rondas verificables { game, level, seed, commit, summary, at }
     games: Object.fromEntries(GAME_IDS.map((g) => [g, { level: 1, stars: {}, rounds: 0, tutorialDone: false }])),
     stats: { rounds: 0, roundsDone: 0, missionsCompleted: 0, bonusesClaimed: 0, roundFichasWon: 0, bestDerbyFeet: 0 },
@@ -161,6 +162,55 @@ function sanitizeHistory(list) {
   return out;
 }
 
+function sanitizeSettlement(s) {
+  if (!isObj(s) || typeof s.weekKey !== 'string') return null;
+  const weekKey = str(s.weekKey, '', 10);
+  const rank = int(s.rank, 0, 1, 100);
+  if (!weekKey || rank < 1) return null;
+  const cosmetic = s.cosmetic && cosmeticById(s.cosmetic) ? s.cosmetic : null;
+  return {
+    weekKey,
+    eligible: s.eligible === true,
+    rank,
+    division: isObj(s.division) ? { id: str(s.division.id, 'novato', 24), name: str(s.division.name, 'Grada Novato', 48) } : null,
+    fichas: int(s.fichas, 0),
+    demoPrize: bool(s.demoPrize),
+    prizeTitle: str(s.prizeTitle, null, 96),
+    cosmetic,
+    settledAt: time(s.settledAt) ?? 0,
+    seen: bool(s.seen),
+  };
+}
+
+function highestClearedLevel(g) {
+  let max = Number.isInteger(g?.level) && g.level > 1 ? g.level - 1 : 0;
+  for (const [k, v] of Object.entries(g?.stars ?? {})) {
+    const lvl = Number(k);
+    if (Number.isInteger(lvl) && v >= 1 && lvl > max) max = lvl;
+  }
+  return max;
+}
+
+function sanitizeCosmetics(raw, derbyGame) {
+  const src = isObj(raw) ? raw : {};
+  const ownedSet = new Set();
+  if (Array.isArray(src.owned)) {
+    for (const id of src.owned) {
+      if (typeof id === 'string' && cosmeticById(id)) ownedSet.add(id);
+    }
+  }
+  for (const id of derbyCosmeticUnlocksForLevel(highestClearedLevel(derbyGame))) ownedSet.add(id);
+  const owned = [...ownedSet];
+  const equipped = {};
+  if (isObj(src.equipped)) {
+    for (const [cat, id] of Object.entries(src.equipped)) {
+      const c = typeof id === 'string' ? cosmeticById(id) : null;
+      if (c && c.category === cat && ownedSet.has(c.id)) equipped[cat] = c.id;
+    }
+  }
+  return { owned, equipped };
+}
+
 /** Normaliza un estado (ya migrado a la versión actual) campo por campo. */
 export function sanitizeState(raw, { now = Date.now(), prefersReducedMotion = false } = {}) {
   const d = defaultState({ now, prefersReducedMotion });
@@ -170,6 +220,7 @@ export function sanitizeState(raw, { now = Date.now(), prefersReducedMotion = fa
   const stats = isObj(s.stats) ? s.stats : {};
   const session = isObj(s.session) ? s.session : {};
   const games = isObj(s.games) ? s.games : {};
+  const sanitizedGames = Object.fromEntries(GAME_IDS.map((g) => [g, sanitizeGame(games[g], d.games[g])]));
   const st = {
     v: SCHEMA_VERSION,
     createdAt: time(s.createdAt) ?? d.createdAt,
@@ -191,10 +242,16 @@ export function sanitizeState(raw, { now = Date.now(), prefersReducedMotion = fa
     clock: { maxDay: intOrNull(s.clock?.maxDay) },
     missions: sanitizeMissions(s.missions),
     weekly: sanitizeWeekly(s.weekly),
-    ranking: { week: str(s.ranking?.week, null, 10), points: int(s.ranking?.points, 0) },
+    ranking: {
+      week: str(s.ranking?.week, null, 10),
+      points: int(s.ranking?.points, 0),
+      hadActivity: bool(s.ranking?.hadActivity),
+      lastSettlement: sanitizeSettlement(s.ranking?.lastSettlement),
+    },
     rewards: { redeemed: sanitizeRedeemed(s.rewards?.redeemed) },
+    cosmetics: sanitizeCosmetics(s.cosmetics, sanitizedGames.derby),
     history: sanitizeHistory(s.history),
-    games: Object.fromEntries(GAME_IDS.map((g) => [g, sanitizeGame(games[g], d.games[g])])),
+    games: sanitizedGames,
     stats: {
       rounds: int(stats.rounds, 0),
       missionsCompleted: int(stats.missionsCompleted, 0),

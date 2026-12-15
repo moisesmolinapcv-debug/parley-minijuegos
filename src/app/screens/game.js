@@ -6,17 +6,20 @@ import { icon } from '../ui/icons.js';
 import { gameById } from '../../platform/games.js';
 import { backButton } from './common.js';
 import { hrefFor } from '../router.js';
+import { createGameMountController } from './game-mount.js';
 
-export function gameScreen(app, gameId) {
+export function gameScreen(app, gameId, { findGame = gameById, initialView = 'play' } = {}) {
   const { platform } = app;
-  const game = gameById(gameId);
+  const game = findGame(gameId);
   const heading = h('h1', { tabindex: '-1' }, game ? game.name : 'Juego no encontrado');
   const stage = h('div', { class: 'lista' });
   const el = h('div', { class: 'contenedor contenedor--estrecho subpantalla subpantalla--juego' },
     h('div', { class: 'subcabecera' }, backButton(), heading),
     stage);
 
-  let mounted = null; // { module, ctx }
+  const mounter = game?.load
+    ? createGameMountController({ game, platform, stage, onExit: () => app.go('lobby'), initialView })
+    : null;
   let shown = '';
 
   function renderBlocked(v) {
@@ -36,7 +39,7 @@ export function gameScreen(app, gameId) {
       h('p', {}, `${game.desc} Estamos calentando en el bullpen: este juego llega muy pronto a la Liga Estelar.`),
       h('div', { class: 'datos' },
         h('span', { class: 'etiqueta' }, info.stage),
-        h('span', { class: 'etiqueta' }, `Entrada por intento: ${info.entry} fichas`)),
+        h('span', { class: 'etiqueta' }, `Entrada por ronda: ${info.entry} fichas`)),
       h('p', { class: 'nota' }, 'Las reglas y las probabilidades de cada nivel se publicarán dentro del juego antes de jugar.'),
       h('a', { class: 'btn btn--primario', href: hrefFor('lobby') }, 'Volver al lobby')));
   }
@@ -48,18 +51,12 @@ export function gameScreen(app, gameId) {
       h('a', { class: 'btn btn--primario', href: hrefFor('lobby') }, 'Volver al lobby')));
   }
 
-  async function mountGame() {
-    const box = h('div', { class: 'juego-host' });
-    stage.replaceChildren(box);
-    const module = (await game.load()).default;
-    const ctx = platform.createGameContext(game.id, { onExit: () => app.go('lobby') });
-    module.mount(box, ctx);
-    mounted = { module, ctx };
+  function mountGame() {
+    return mounter?.mount();
   }
 
   function unmountGame() {
-    if (!mounted) return;
-    try { mounted.module.unmount(); } finally { mounted.ctx.dispose(); mounted = null; }
+    mounter?.unmount();
   }
 
   function update(v) {

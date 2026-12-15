@@ -1,6 +1,6 @@
 # Metajuego
 
-**Status:** designed · **Updated:** 2026-12-11 (v0.4, Fase 6) · [GDD](../../GDD.md) · [Economía en Balance](../../balance/BALANCE.md#5-economía-de-fichas-parley) · [XP y racha en Balance](../../balance/BALANCE.md#6-curva-de-xp-y-racha) · [Guía de simplicidad](../simplicidad/design.md) · [Backend futuro](../../BACKEND_REQUISITOS.md)
+**Status:** implemented · **Updated:** 2026-12-15 (v0.5, D-38, D-39) · [Implementation](implementation.md) · [Testing](testing.md) · [GDD](../../GDD.md) · [Economía en Balance](../../balance/BALANCE.md#5-economía-de-fichas-parley) · [XP y racha en Balance](../../balance/BALANCE.md#6-curva-de-xp-y-racha) · [Guía de simplicidad](../simplicidad/design.md) · [Backend futuro](../../BACKEND_REQUISITOS.md)
 
 Es la capa que une los tres juegos y le da al jugador un motivo para volver mañana: el lobby, el perfil local, el **nivel de jugador** (XP y rango en una sola barra), las **Fichas Parley**, la racha de 7 días, las misiones, el ranking semanal simulado, el catálogo de **PREMIOS DEMO**, los ajustes y el juego responsable. Todo vive en el navegador del jugador (`localStorage`, D-10). Para que nadie se abrume, **las funciones aparecen de a una** (D-25): la primera vez solo se ven las fichas, el mapa de niveles y las estrellas, y el resto llega cuando hace falta, con una frase que lo explica ([Desbloqueo progresivo](#desbloqueo-progresivo)). Sirve a los pilares *Progreso que se ve* y *Simple para quien nunca ha jugado*, con la línea roja del [Plan Maestro §3](../../../PLAN_MAESTRO.md#3-marco-ético-y-de-cumplimiento-línea-roja) como límite: el metajuego invita a volver, pero nunca presiona con engaños.
 
@@ -20,7 +20,7 @@ Es la visita de un jugador que ya lo tiene todo desbloqueado. Lo que ve un jugad
 ## Reglas
 
 ### Lobby
-1. Con todo desbloqueado se muestra, de arriba abajo: cabecera (logo Parley, saldo de fichas, avatar y la barra de nivel de jugador) · tarjeta de la racha · misiones del día y la semanal · las tres tarjetas de juego · tu puesto en el ranking semanal · acceso a PREMIOS DEMO · pie (juego responsable, ajustes y el acceso a la oferta principal de Parley). Un jugador nuevo ve solo una parte ([Desbloqueo progresivo](#desbloqueo-progresivo)).
+1. Con todo desbloqueado se muestra, de arriba abajo (**D-38**): cabecera (logo Parley, saldo de fichas, avatar y la barra de nivel de jugador) · **las tres tarjetas de juego** (foco principal en móvil, con entrada directa al juego activo `#/juego/<id>` y botón secundario *"Mapa"` `#/juego/<id>/mapa`) · tarjeta de días seguidos · misiones del día y la semanal · tu puesto en el ranking semanal · acceso a PREMIOS DEMO · pie (juego responsable, ajustes y el acceso a la oferta principal de Parley). Un jugador nuevo ve solo una parte ([Desbloqueo progresivo](#desbloqueo-progresivo)).
 2. El acceso a la oferta principal de Parley vive **solo** en el pie del lobby, después del +18. Nunca aparece en Resultados, tras una derrota ni dentro de un juego (DG-06, aprobada).
 
 ### Desbloqueo progresivo
@@ -36,7 +36,7 @@ Regla de D-25: la primera vez solo se ven **las fichas, el mapa de niveles y las
 
 | Momento | Qué aparece | Frase de una línea | Dónde |
 |---|---|---|---|
-| **Primera visita**, al entrar | Aviso +18 y luego apodo y avatar ([Perfil local](#perfil-local)) | (los textos del aviso y del perfil) | Pantallas de entrada |
+| **Primera visita**, al entrar | Aviso +18 (desbloquea directo el lobby; apodo y avatar se ofrecen tras la 1.ª ronda, D-29) | Texto del aviso +18 | Pantalla de entrada |
 | **Primera visita**, lobby | Solo: logo, **saldo de fichas**, la tarjeta de cada juego con sus **estrellas** y el pie | "Estas son tus Fichas Parley: con ellas juegas. Nunca se compran." | Cabecera del lobby, la primera vez |
 | **Primera visita**, primer toque en un juego | Su práctica o primera ronda guiada (por ejemplo, la de [Zona de Strike](../zona-de-strike/design.md#práctica-guiada)) | (las indicaciones de cada juego) | Pantalla de juego |
 | **Primera visita**, la primera vez que se ve el **mapa de niveles** | El mapa del juego | "Tu camino: supera un nivel y se abre el siguiente." | Mapa |
@@ -113,7 +113,7 @@ Regla de D-25: la primera vez solo se ven **las fichas, el mapa de niveles y las
 35. **Sonido:** un control deslizante por bus (Música, Efectos, Narrador, Interfaz y Público) y un botón para silenciar todo. Cada control empieza a media altura y en cero queda en silencio real (skill `audio-design`).
 36. **Movimiento y destellos:** "Reducir movimiento" y "Reducir destellos". Si el sistema pide menos movimiento, ambos arrancan activos.
 37. **Vibración:** activada o desactivada (solo donde el navegador la permita).
-38. **Guía de timing del Derby** y **Calibrar timing**: el jugador toca al ritmo de un sonido y de un destello varias veces, y el juego guarda el desfase medio para restarlo en el Derby ([Derby](../derby-de-jonrones/design.md#reglas)).
+38. **Guía de timing del Derby (D-35):** el anillo de *timing* permanece siempre activo y **sin calibración** en esta entrega.
 39. **Recordatorio de sesión:** desactivado, o cada 15, 30 o 60 minutos, con 30 por defecto.
 40. **Juego responsable:** autoexclusión del ranking, pausa voluntaria, enlace de ayuda y borrar mi progreso (ver abajo).
 41. **Verificación de rondas (`#/equidad`):** accesible directamente desde Ajustes ("Verificar mis rondas"), muestra el historial automático de las últimas 10 rondas con fichas de los 3 juegos y un formulario manual para validar el compromiso SHA-256 y reconstruir el tablero, la torre o los lanzamientos ([Balance §1](../../balance/BALANCE.md#1-rng-y-juego-limpio), [Backend futuro](../../BACKEND_REQUISITOS.md)).
@@ -155,9 +155,10 @@ Sigue la [Guía de simplicidad](../simplicidad/design.md#reglas).
 ## Pantallas y HUD
 - **Aviso +18** → **Primera vez** (apodo, avatar y equipo opcional) → **Lobby**.
 - **Perfil:** datos del jugador, estadísticas por juego y cosméticos.
-- **Ranking (`#/ranking`):** tabla semanal simulada determinista por semana con podio Top 3, tu fila destacada, división, distancia al siguiente puesto, aviso honesto de rivales `SIMULADO` y `PREMIO DEMO`, y estado amable si está activa la autoexclusión.
-- **PREMIOS DEMO (`#/premios`):** banner `PREMIO DEMO` (sin dinero real ni sorteos), catálogo de 6 premios ficticios canjeables con Fichas Parley y sección de comprobantes demo persistidos.
-- **Ajustes (`#/ajustes`) y Equidad (`#/equidad`):** secciones de Sonido, Accesibilidad, Juego responsable, acceso directo al verificador `#/equidad` y Datos.
+- **Ranking (`#/ranking`):** tabla semanal simulada determinista por semana con **16 rivales** (`SIMULATED_RIVALS`, **D-39**) + tu fila destacada, podio Top 3 (`PREMIO DEMO`), división, distancia al siguiente puesto, aviso honesto `SIMULADO` y estado amable si está activa la autoexclusión.
+- **PREMIOS DEMO (`#/premios`):** banner `PREMIO DEMO` (sin dinero real ni sorteos), catálogo `DEMO_REWARDS` de 6 premios ficticios (`1.500–20.000` fichas, **D-39**) canjeables con modal de confirmación previo (`confirmModal`) y sección de comprobantes demo persistidos.
+- **Perfil (`#/perfil`) y cosméticos (`D-39`):** perfil local (también renderizado limpio con `profile === null` sin errores en consola, `D-40`), estadísticas por juego y equipo/desbloqueo de cosméticos del Derby (`DERBY_COSMETICS`) con categoría y nombre deduplicados (`D-38`).
+- **Ajustes (`#/ajustes`) y Equidad (`#/equidad`):** secciones de Sonido (`HIDDEN_BUSES` oculta Música/Voz sin uso en D-27), Accesibilidad, Juego responsable, acceso directo al verificador `#/equidad` y Datos.
 - **Cierre de semana:** puesto final, premio demo (si toca) y el nuevo ranking vacío.
 
 ## Feedback por evento
@@ -242,20 +243,17 @@ Tiers según la skill [game-feel](../../../.claude/skills/game-feel/SKILL.md#tie
 - Login de Parley, cuentas en servidor, amigos, chat, compras, sorteos, notificaciones *push*, cromos, eventos de temporada y recompensa de regreso (son `idea` en el [GDD](../../GDD.md#índice-de-features)).
 
 ## Preguntas abiertas
-- [ASSUMPTION] Los puntos del ranking cuentan solo los premios de ronda, sin restar las entradas ni sumar bonos.
 - [ASSUMPTION] La racha usa el día local del dispositivo y bloquea el bono si la hora retrocede.
-- [ASSUMPTION] Se puede cambiar una misión diaria al día.
-- [ASSUMPTION] El avatar aparece en la cabecera junto con la barra de nivel de jugador.
-- [ASSUMPTION] La misión semanal aparece al reclamar la primera misión diaria.
-- [ASSUMPTION] La racha empieza en el día 1 en la segunda visita y la primera visita no da bono diario; lo que se paga lo fija [Balance §6](../../balance/BALANCE.md#6-curva-de-xp-y-racha).
-- [ASSUMPTION] Los PREMIOS DEMO aparecen junto con el ranking, al llegar al N5.
-- [ASSUMPTION] Los perfiles que ya existían no pierden nada de lo que veían.
-- Para el Director: ¿el ranking aparece **al llegar al N5** (tenerlo desbloqueado, es decir, tras superar el N4), como dice D-25 y como lo lee hoy la tabla de Balance, o **al superar el N5**, como lo resumió la orden de trabajo?
-- Para el Director: ¿el acceso a la oferta principal de Parley (pie del lobby, DG-06) se ve desde la primera visita o se desbloquea más tarde? D-25 dice que la primera vez "solo" se ven las fichas, el mapa y las estrellas.
-- Para el Director: mientras no haya música ni voz (D-27), ¿se ocultan en Ajustes los controles de Música y Narrador?
+- [ASSUMPTION] Se puede cambiar una misión diaria al día (`MISSIONS.rerollsPerDay = 1`).
+- ✅ Cerradas en código y decisiones **D-25, D-27, D-29, D-38, D-39**:
+  - el ranking aparece al tener **desbloqueado el N5** (`levelUnlocked: 5` en `FEATURE_UNLOCKS`) y está unificado a **16 rivales** (`D-39`);
+  - el acceso a la oferta principal de Parley aparece en el pie del lobby tras la 1.ª ronda (`D-29`, `DG-06`);
+  - Música y Narrador permanecen ocultos en Ajustes mediante `HIDDEN_BUSES` mientras no haya música ni voz (`D-27`);
+  - puntos del ranking = premios de ronda sin restar entradas (`rankingPointsForRound`), misión semanal tras desbloquear misiones y catálogo `DEMO_REWARDS` de `1.500–20.000` fichas con confirmación (`D-39`).
 
 ## Historial
 - 2026-11-23: diseñado (primer borrador de D1-Docs).
 - 2026-11-23 (v0.2): entradas por intento y recarga gratis (D-13); sin ayudas (D-16); rangos, rivales, canje y precios enlazados a Balance; cerrados los supuestos de PREMIOS DEMO (ranking y canje, sin sorteo), pausa voluntaria, recordatorio de sesión, enlace `{URL_JUEGO_RESPONSABLE}` y oferta de Parley solo en el pie del lobby.
 - 2026-11-26 (v0.3): desbloqueo progresivo con la secuencia de un jugador nuevo (D-25); XP y rango en una sola barra de nivel de jugador; HUD común con "ℹ Probabilidades", sin saldo durante la ronda y con "Siguiente nivel" como botón principal tras superar un nivel (DG-09; antes, Revancha siempre); audio sintetizado y frases como texto en la entrega de Zona de Strike (D-27). Se corrige "de Novato a Leyenda": los rangos no usan los nombres de los tramos.
 - 2026-12-11 (v0.4): cierre de Fase 6: pantallas `#/ranking`, `#/premios` (catálogo y comprobantes `PREMIO DEMO`) y `#/equidad` (verificador SHA-256 + historial automático de las últimas 10 rondas de los 3 juegos) implementadas y conectadas en lobby y Ajustes sin placeholders "Muy pronto"; enlazada la especificación de backend futuro (`docs/BACKEND_REQUISITOS.md`).
+- 2026-12-15 (v0.5): estado `implemented` y sincronización D-38 / D-39 / D-40: juegos primero en `#/lobby` con entrada directa y botón *"Mapa"*, cosméticos del Derby (`DERBY_COSMETICS`) en `#/perfil`, ranking unificado a **16 rivales** (`PREMIO DEMO` de podio), `DEMO_REWARDS` reescalado (`1.500–20.000` fichas) con modal de confirmación y `#/perfil` seguro con `profile === null`.

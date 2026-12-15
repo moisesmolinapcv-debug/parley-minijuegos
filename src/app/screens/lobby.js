@@ -8,6 +8,7 @@ import { teamById } from '../../platform/universe.js';
 import { CONFIG } from '../../platform/config.js';
 import { hrefFor } from '../router.js';
 import { confirmModal, openModal } from '../ui/modal.js';
+import { claimDailyWithPrompt } from '../ui/streak-claim.js';
 import { profileForm } from '../ui/profile-form.js';
 import { announce, toast, flyFichas, replay, confetti } from '../ui/fx.js';
 
@@ -123,7 +124,6 @@ function missionCard(m, { weekly = false, onClaim, onSwap }) {
     actions = h('span', { class: 'mision__estado' }, icon('check', { cls: '' }), 'Cobrada');
   } else {
     actions = [
-      h('span', { class: 'mision__premio' }, icon('ficha', { cls: '' }), `+${fmt(m.fichas)}`),
       !weekly && m.canSwap ? h('button', { type: 'button', class: 'btn btn--fantasma mision__cambiar', 'data-fk': `c-${m.id}`, 'aria-label': `Cambiar la misión ${m.text}`, onclick: () => onSwap(m) }, 'Cambiar') : null,
     ];
   }
@@ -166,7 +166,7 @@ function gameCard(g, d, primary = true) {
     h('span', { class: 'etiqueta', 'aria-label': `${g.stars} de ${g.maxStars} estrellas` }, icon('estrella', { cls: '' }), `${g.stars} / ${g.maxStars}`));
   const entry = d.paused
     ? h('p', { class: 'nota' }, icon('candado', { cls: 'icono icono--sm' }), ` En pausa hasta el ${fmtDateTime(d.pauseUntil)}.`)
-    : h('p', { class: 'nota' }, `Entrada por intento: ${g.entry} fichas`);
+    : h('p', { class: 'nota' }, `Entrada por ronda: ${g.entry} fichas`);
   if (!g.available) {
     return h('article', { class: 'tarjeta-juego tarjeta-juego--pronto' },
       h('div', { class: 'tarjeta-juego__cuerpo' },
@@ -238,41 +238,46 @@ function renderLobbyRewards(d) {
   ];
 }
 
-// --- Juego responsable ---------------------------------------------------------------------------
-function renderResponsible(d, app) {
-  const reminder = d.reminderMinutes ? `Recordatorio de sesión: cada ${d.reminderMinutes} minutos.` : 'Recordatorio de sesión: desactivado.';
-  return [
-    h('h2', { class: 'panel__titulo' }, icon('ajustes'), 'Juega con cabeza'),
-    h('p', { class: 'nota' }, reminder, ' ', d.paused ? `Pausa voluntaria hasta el ${fmtDateTime(d.pauseUntil)}.` : 'Si lo necesitas, puedes pausar los juegos 24 horas o 7 días.'),
-    h('div', { class: 'responsable__acciones' },
-      h('a', { class: 'btn btn--revancha', href: hrefFor('ajustes', 'pausa'), 'data-fk': 'r-pausa' }, 'Pausa voluntaria'),
-      h('a', { class: 'btn btn--revancha', href: hrefFor('ajustes', 'recordatorio'), 'data-fk': 'r-recordatorio' }, 'Recordatorio')),
-    app.responsibleLink({ fk: 'r-ayuda' }),
-  ];
+function renderCompactStrip(d) {
+  const parts = [];
+  if (d.showLevel) {
+    parts.push(h('a', { class: 'lobby-tira__item', href: hrefFor('perfil') },
+      icon('trofeo', { cls: 'icono icono--sm' }),
+      `${d.nickname} · Nv. ${d.level}`));
+  }
+  if (d.showStreak) {
+    let streakTxt;
+    if (d.streakState === 'available') streakTxt = `Bono listo (+${fmt(d.streakFichas)})`;
+    else if (d.streakState === 'paused') streakTxt = 'En pausa';
+    else streakTxt = `${d.streak} ${d.streak === 1 ? 'día seguido' : 'días seguidos'}`;
+    parts.push(h('span', { class: `lobby-tira__item${d.streakState === 'available' ? ' lobby-tira__item--activo' : ''}` },
+      icon('llama', { cls: 'icono icono--sm' }),
+      streakTxt));
+  }
+  return parts;
 }
 
 export function lobbyScreen(app) {
   const { platform } = app;
   const mk = (tag, cls, attrs = {}) => h(tag, { class: cls, ...attrs });
   const avisos = mk('div', 'a-avisos');
+  const tiraEl = mk('div', 'a-tira lobby-tira', { 'aria-label': 'Resumen rápido' });
   const perfilEl = mk('section', 'a-perfil panel perfil-card', { 'aria-label': 'Tu perfil' });
   const rachaEl = mk('section', 'a-racha panel', { 'aria-label': 'Racha diaria' });
   const misionesEl = mk('section', 'a-misiones panel', { 'aria-label': 'Misiones' });
   const juegosEl = mk('section', 'a-juegos juegos', { 'aria-label': 'Juegos' });
-  const respEl = mk('section', 'a-responsable panel responsable', { 'aria-label': 'Juego responsable' });
   const nuevoEl = mk('section', 'a-nuevo panel nuevo', { 'aria-label': 'Novedad', role: 'status' });
 
   const claim = async () => {
-    const v = platform.view();
-    let useFreeze = true;
-    if (v.streak.freezeOffer) {
-      useFreeze = await confirmModal({
+    const res = await claimDailyWithPrompt({
+      platform,
+      confirmFreeze: () => confirmModal({
         title: 'Te saltaste un día',
         body: h('p', {}, '¿Usas tu comodín de racha? Si lo usas, tu racha sigue. Si no, arranca de nuevo en el día 1 y guardas el comodín.'),
         yes: 'Usar comodín', no: 'No, empezar de nuevo', yesVariant: 'btn--revancha',
-      });
-    }
-    const res = platform.claimDaily({ useFreeze });
+        yesValue: 'use_freeze', noValue: 'reset_streak', cancelValue: 'cancel',
+      }),
+    });
     if (!res.ok) return;
     const cell = rachaEl.querySelector(`[data-dia="${res.cycleDay}"]`);
     replay(cell, 'fx-sello');
@@ -324,11 +329,11 @@ export function lobbyScreen(app) {
   };
   const sec = {
     avisos: section(avisos, renderNotices),
+    tira: section(tiraEl, renderCompactStrip),
     perfil: section(perfilEl, (d) => renderProfile(d, { onChoose: profileModal, onSkip: () => platform.dismissProfilePrompt() })),
     racha: section(rachaEl, (d) => renderStreak(d, claim)),
     misiones: section(misionesEl, (d) => renderMissions(d, { onClaim: onClaimMission, onSwap })),
     juegos: section(juegosEl, renderGames),
-    resp: section(respEl, (d) => renderResponsible(d, app)),
     nuevo: section(nuevoEl, (d) => renderNew(d, (id) => platform.dismissFeatureIntro(id))),
   };
 
@@ -340,13 +345,14 @@ export function lobbyScreen(app) {
   sec.premios = section(premiosEl, renderLobbyRewards);
   const foot = footer(app);
   const offerEl = foot.querySelector('.pie__oferta');
+  const metaEl = h('div', { class: 'lobby-meta' }, perfilEl, rachaEl, misionesEl, rankingEl, premiosEl);
   const lobbyEl = h('div', { class: 'contenedor lobby' },
     avisos,
     h('section', { class: 'a-hero hero', 'aria-label': 'Bienvenida' }, heading, heroText),
+    tiraEl,
     nuevoEl,
-    h('div', { class: 'col' }, perfilEl, rachaEl),
-    h('div', { class: 'col' }, juegosEl, misionesEl),
-    h('div', { class: 'col' }, rankingEl, premiosEl, respEl));
+    juegosEl,
+    metaEl);
   const el = h('div', {},
     h('p', { class: 'aviso-demo' }, h('span', { class: 'etiqueta-demo' }, 'MODO DEMO'), 'Premios inventados y Fichas sin valor en dinero.'),
     lobbyEl,
@@ -358,18 +364,30 @@ export function lobbyScreen(app) {
     const paused = v.pause.active;
     const vis = v.features.visible;
     const firstVisit = v.roundsDone === 0 && !vis.playerLevel;
+    tiraEl.hidden = !vis.playerLevel && !vis.streak;
     perfilEl.hidden = !vis.playerLevel;
     rachaEl.hidden = !vis.streak;
     misionesEl.hidden = !vis.missions;
     rankingEl.hidden = !vis.ranking;
     premiosEl.hidden = !vis.ranking;
-    respEl.hidden = firstVisit; // en la primera visita basta el pie (+18, ayuda, pausa, ajustes)
+    metaEl.hidden = !vis.playerLevel && !vis.streak && !vis.missions && !vis.ranking;
     offerEl.hidden = v.roundsDone < 1; // la oferta de Parley solo tras la 1.ª ronda (D-29) y solo en el lobby (DG-06)
     nuevoEl.hidden = !v.features.pending;
     lobbyEl.classList.toggle('lobby--inicio', !vis.playerLevel && !vis.streak && !vis.missions && !vis.ranking);
-    const text = firstVisit ? 'Estas son tus Fichas Parley: con ellas juegas. Nunca se compran.' : 'Bienvenido a la Liga Estelar Parley. ¡Épale, que hoy se batea!';
+    const text = firstVisit ? 'Elige un juego y empieza con Fichas Parley gratis.' : 'Liga Estelar Parley · ¡Épale, que hoy se batea!';
     if (heroText.textContent !== text) heroText.textContent = text;
     sec.avisos.update({ paused, pauseUntil: v.pause.until, persistent: v.storage.persistent });
+    if (!tiraEl.hidden) {
+      sec.tira.update({
+        showLevel: vis.playerLevel,
+        nickname: v.profile?.nickname ?? 'Jugador',
+        level: v.level.level,
+        showStreak: vis.streak,
+        streak: v.streak.streak,
+        streakState: v.streak.state,
+        streakFichas: v.streak.totals?.fichas ?? 0,
+      });
+    }
     if (vis.playerLevel) sec.perfil.update({ profile: v.profile, level: v.level, prompt: v.profilePrompt });
     if (vis.streak) sec.racha.update({ streak: v.streak });
     if (vis.missions) sec.misiones.update({ missions: v.missions });
@@ -387,7 +405,6 @@ export function lobbyScreen(app) {
       });
     }
     sec.juegos.update({ games: v.games.map(({ id, name, desc, icon: ic, rulesId, available, stage, entry, stars, maxStars }) => ({ id, name, desc, icon: ic, rulesId, available, stage, entry, stars, maxStars })), paused, pauseUntil: v.pause.until, firstVisit });
-    sec.resp.update({ reminderMinutes: v.settings.reminderMinutes, paused, pauseUntil: v.pause.until });
     sec.nuevo.update({ pending: v.features.pending });
   }
 

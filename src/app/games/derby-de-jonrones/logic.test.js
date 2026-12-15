@@ -13,10 +13,10 @@ test('catálogo de 30 lanzadores: todos tienen nombre, equipo válido y frase', 
     assert.ok(p.quote.length > 3);
   }
   assert.equal(L.newPitchInLevel(1), null);
-  assert.equal(L.newPitchInLevel(6).id, 'cambio');
-  assert.equal(L.newPitchInLevel(13).id, 'curva');
-  assert.equal(L.newPitchInLevel(21).id, 'slider');
-  assert.equal(L.newPitchInLevel(23).id, 'splitter');
+  assert.equal(L.newPitchInLevel(3).id, 'cambio');
+  assert.equal(L.newPitchInLevel(8).id, 'curva');
+  assert.equal(L.newPitchInLevel(15).id, 'slider');
+  assert.equal(L.newPitchInLevel(18).id, 'splitter');
 });
 
 test('misma semilla = misma secuencia de lanzamientos; huella SHA-256 verificable', () => {
@@ -56,7 +56,7 @@ test('ronda completa hasta barrida (3★): pago, sobre determinista y persistenc
   assert.equal(settled.outcome, 'barrida');
   assert.equal(settled.payout, derbyPayout(rec.entry, cfg.star3HomeRuns, cfg));
   assert.equal(settled.passed, true);
-  assert.equal(settled.log.length, 5);
+  assert.equal(settled.log.length, cfg.star3HomeRuns);
 
   const opened = L.openRoundEnvelope(loaded);
   assert.equal(opened.record.envelopeOpened, true);
@@ -115,4 +115,80 @@ test('mapa de lanzadores, récords de distancia, probabilidades y textos limpios
     const t = L.resultText(out, { pitcherName: 'Cheo', fichas: 20 }).toLowerCase();
     assert.ok(!t.includes('trampa') && !t.includes('casi') && !t.includes('intento'));
   }
+});
+
+test('BUG-05: mountRecoveryAction preserva sobre sorpresa sin abrir tras recargar', () => {
+  const storage = L.safeStorage(null);
+  assert.deepEqual(L.mountRecoveryAction(null), { action: 'card', clear: false });
+
+  // Ronda en curso (charged, no terminada) -> reanudar
+  let mid = { ...L.newRoundRecord({ level: 1, seed: 'aabbccddeeff0011' }), charged: true };
+  mid = L.applySwingAction(mid, 0).record;
+  assert.deepEqual(L.mountRecoveryAction(mid), { action: 'resume', clear: false });
+
+  // Ronda terminada con sobre sin abrir y ya liquidada (settled != null) -> restaurar resultados sin borrar
+  const cfg = L.levelConfig(1);
+  let rec = mid;
+  for (let i = 1; i < cfg.star3HomeRuns; i++) rec = L.applySwingAction(rec, 0).record;
+  const settled = L.settlement(rec);
+  rec.settled = {
+    outcome: settled.outcome,
+    passed: settled.passed,
+    stars: settled.stars,
+    payout: settled.payout,
+    paid: settled.payout,
+    xp: settled.xp,
+    xpTotal: settled.xp,
+    balanceBefore: 100,
+    balanceAfter: 100 + settled.payout,
+    longestFt: settled.detail.longestFt,
+    missions: [],
+  };
+  L.saveRecord(storage, rec);
+  const reloadedUnopened = L.loadRecord(storage, 'normal');
+  assert.equal(L.view(reloadedUnopened).canOpenEnvelope, true);
+  assert.deepEqual(L.mountRecoveryAction(reloadedUnopened), { action: 'results', clear: false });
+
+  // Al abrir el sobre y recargar -> ahora sí se puede limpiar y mostrar la tarjeta
+  const opened = L.openRoundEnvelope(reloadedUnopened).record;
+  L.saveRecord(storage, opened);
+  const reloadedOpened = L.loadRecord(storage, 'normal');
+  assert.equal(L.view(reloadedOpened).canOpenEnvelope, false);
+  assert.deepEqual(L.mountRecoveryAction(reloadedOpened), { action: 'card', clear: true });
+
+  // Ronda sin sobre (5 outs) ya liquidada -> limpiar
+  let lost = { ...L.newRoundRecord({ level: 1, seed: '1122334455667788' }), charged: true };
+  for (let i = 0; i < cfg.outs; i++) lost = L.applySwingAction(lost, null).record;
+  lost.settled = { outcome: 'no-superado', passed: false, stars: 0, payout: 0, paid: 0, xp: 10, xpTotal: 10, balanceBefore: 100, balanceAfter: 80, longestFt: 0, missions: [] };
+  assert.equal(L.view(lost).canOpenEnvelope, false);
+  assert.deepEqual(L.mountRecoveryAction(lost), { action: 'card', clear: true });
+});
+
+test('BUG-04: shouldPauseOnVisibility y resolvePlayKeyAction controlan pausa y Escape sin salir', () => {
+  assert.equal(L.shouldPauseOnVisibility({ visibilityState: 'hidden', screen: 'play', phase: 'flight', modalOpen: false }), true);
+  assert.equal(L.shouldPauseOnVisibility({ visibilityState: 'hidden', screen: 'play', phase: 'paused', modalOpen: false }), false);
+  assert.equal(L.shouldPauseOnVisibility({ visibilityState: 'hidden', screen: 'play', phase: 'windup', modalOpen: true }), false);
+  assert.equal(L.shouldPauseOnVisibility({ visibilityState: 'visible', screen: 'play', phase: 'flight', modalOpen: false }), false);
+  assert.equal(L.shouldPauseOnVisibility({ visibilityState: 'hidden', screen: 'card', phase: 'idle', modalOpen: false }), false);
+
+  assert.equal(L.resolvePlayKeyAction({ key: 'Escape', screen: 'play', modalOpen: true }), 'dismiss-modal');
+  assert.equal(L.resolvePlayKeyAction({ key: 'Escape', screen: 'play', modalOpen: false }), 'pause');
+  assert.equal(L.resolvePlayKeyAction({ key: 'p', screen: 'play', modalOpen: false }), 'pause');
+  assert.equal(L.resolvePlayKeyAction({ key: 'P', screen: 'play', modalOpen: false }), 'pause');
+  assert.equal(L.resolvePlayKeyAction({ key: ' ', screen: 'play', modalOpen: false }), 'swing');
+  assert.equal(L.resolvePlayKeyAction({ key: 'Enter', screen: 'play', modalOpen: false }), 'swing');
+  assert.equal(L.resolvePlayKeyAction({ key: ' ', screen: 'play', modalOpen: false, interactiveTarget: true }), null);
+  assert.equal(L.resolvePlayKeyAction({ key: 'Enter', screen: 'play', modalOpen: false, interactiveTarget: true }), null);
+  assert.equal(L.resolvePlayKeyAction({ key: 'i', screen: 'play', modalOpen: false }), 'info');
+  assert.equal(L.resolvePlayKeyAction({ key: 'I', screen: 'card', modalOpen: false }), 'info');
+  assert.equal(L.resolvePlayKeyAction({ key: ' ', screen: 'play', modalOpen: true }), null);
+  assert.equal(L.resolvePlayKeyAction({ key: 'Escape', screen: 'card', modalOpen: false }), null);
+  assert.equal(L.resolvePlayKeyAction({ key: 'r', screen: 'results', modalOpen: false }), 'rematch');
+  assert.equal(L.resolvePlayKeyAction({ key: 'Escape', screen: 'play', modalOpen: false, ctrlKey: true }), null);
+
+  // D-37: showSweetSpotFlash solo en Práctica y N1
+  assert.equal(L.showSweetSpotFlash(1, false), true);
+  assert.equal(L.showSweetSpotFlash(2, true), true);
+  assert.equal(L.showSweetSpotFlash(2, false), false);
+  assert.equal(L.showSweetSpotFlash(30, false), false);
 });

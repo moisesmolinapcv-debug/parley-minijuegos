@@ -53,20 +53,23 @@ test('ponche ANTES de la meta: 0★, nivel no superado, 0 fichas', () => {
   }
 });
 
-test('ponche JUSTO DESPUÉS de la meta (D-24): 1★ y nivel superado, pero 0 fichas', () => {
-  for (const l of [N1, N10]) {
-    const r = play(l, l.goalPicks, 'bust');
-    assert.equal(r.status, 'busted');
-    assert.deepEqual({ ...minesRoundResult(l, r, entryCost(l)) }, { stars: 1, passed: true, payout: 0 });
-  }
+test('ponche JUSTO DESPUÉS de la meta: solo N1 tiene Meta Asegurada (D-36); N2+ requiere cobrar', () => {
+  const r1 = play(N1, N1.goalPicks, 'bust');
+  assert.equal(r1.status, 'busted');
+  assert.deepEqual({ ...minesRoundResult(N1, r1, entryCost(N1)) }, { stars: 1, passed: true, payout: 0 });
+
+  const r10 = play(N10, N10.goalPicks, 'bust');
+  assert.equal(r10.status, 'busted');
+  assert.deepEqual({ ...minesRoundResult(N10, r10, entryCost(N10)) }, { stars: 0, passed: false, payout: 0 });
 });
 
-test('ponche tras la 2★ (D-26): la 2★ se queda, 0 fichas; tras la 3★ se quedan las 3', () => {
-  for (const l of [N1, N10]) {
-    assert.deepEqual({ ...minesRoundResult(l, play(l, l.star2Picks, 'bust'), entryCost(l)) }, { stars: 2, passed: true, payout: 0 });
-    assert.deepEqual({ ...minesRoundResult(l, play(l, l.star3Picks - 1, 'bust'), entryCost(l)) }, { stars: 2, passed: true, payout: 0 });
-    assert.deepEqual({ ...minesRoundResult(l, play(l, l.star3Picks, 'bust'), entryCost(l)) }, { stars: 3, passed: true, payout: 0 });
-  }
+test('ponche tras 2★/3★: en N1 se conservan estrellas; en N2+ sin cobro se pierden (D-36)', () => {
+  assert.deepEqual({ ...minesRoundResult(N1, play(N1, N1.star2Picks, 'bust'), entryCost(N1)) }, { stars: 2, passed: true, payout: 0 });
+  assert.deepEqual({ ...minesRoundResult(N1, play(N1, N1.star3Picks - 1, 'bust'), entryCost(N1)) }, { stars: 2, passed: true, payout: 0 });
+  assert.deepEqual({ ...minesRoundResult(N1, play(N1, N1.star3Picks, 'bust'), entryCost(N1)) }, { stars: 3, passed: true, payout: 0 });
+
+  assert.deepEqual({ ...minesRoundResult(N10, play(N10, N10.star2Picks, 'bust'), entryCost(N10)) }, { stars: 0, passed: false, payout: 0 });
+  assert.deepEqual({ ...minesRoundResult(N10, play(N10, N10.star3Picks, 'bust'), entryCost(N10)) }, { stars: 0, passed: false, payout: 0 });
 });
 
 test('cobrar: el pago es minesPayout (sin cambios) y las estrellas son las alcanzadas', () => {
@@ -80,8 +83,8 @@ test('cobrar: el pago es minesPayout (sin cambios) y las estrellas son las alcan
       assert.equal(res.payout, minesPayout(entry, picks, l.strikes));
     }
   }
-  // cifra publicada: cobro en la meta del N1 = 22 fichas
-  assert.equal(minesRoundResult(N1, play(N1, 3, 'cash'), 20).payout, 22);
+  // cifra publicada: cobro en la meta del N1 (5 pelotas, 2 ponches, entrada 30)
+  assert.equal(minesRoundResult(N1, play(N1, N1.goalPicks, 'cash'), entryCost(N1)).payout, minesPayout(entryCost(N1), N1.goalPicks, N1.strikes));
 });
 
 test('tablero limpio: 3★, superado y pago del multiplicador máximo', () => {
@@ -110,20 +113,20 @@ test('minesRoundResult: rechaza rondas sin terminar, de otro nivel y de práctic
   assert.equal(Object.isFrozen(minesRoundResult(N1, play(N1, 3, 'cash'), 20)), true);
 });
 
-test('las probabilidades publicadas no cambian: P(meta) sigue siendo la del nivel', () => {
-  // Monte Carlo corto: jugando hasta la 3★, la tasa de "superado" es P(meta), no P(3★).
-  const l = MINES_LEVELS[2];
+test('probabilidades: en N1 (meta asegurada) apuntar a 3★ supera con P(meta); en N3 exige cobrar (P(3★))', () => {
   const rng = createRng('estrellas-por-alcance');
-  let passed = 0;
   const N = 20000;
-  for (let i = 0; i < N; i++) {
-    let r = startRound(generateBoard(rng, l.strikes));
-    for (const c of rng.sampleIndices(GRID_SIZE, l.star3Picks)) {
-      r = revealCell(r, c);
-      if (r.status !== 'playing') break;
+  for (const [l, expected] of [[N1, N1.passProbability], [MINES_LEVELS[2], MINES_LEVELS[2].star3Probability]]) {
+    let passed = 0;
+    for (let i = 0; i < N; i++) {
+      let r = startRound(generateBoard(rng, l.strikes));
+      for (const c of rng.sampleIndices(GRID_SIZE, l.star3Picks)) {
+        r = revealCell(r, c);
+        if (r.status !== 'playing') break;
+      }
+      if (r.status === 'playing') r = cashOut(r);
+      if (minesRoundResult(l, r, 30).passed) passed++;
     }
-    if (r.status === 'playing') r = cashOut(r);
-    if (minesRoundResult(l, r, 20).passed) passed++;
+    assert.ok(Math.abs(passed / N - expected) < 0.012, `N${l.level}: ${passed / N} vs ${expected}`);
   }
-  assert.ok(Math.abs(passed / N - l.passProbability) < 0.012, `${passed / N} vs ${l.passProbability}`);
 });

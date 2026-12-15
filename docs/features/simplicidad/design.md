@@ -1,6 +1,6 @@
 # Guía de simplicidad
 
-**Status:** designed · **Updated:** 2026-11-26 · [GDD](../../GDD.md) · [Plan Maestro §1 (D-21 a D-27)](../../../PLAN_MAESTRO.md#1-decisiones-aprobadas-registro)
+**Status:** implemented · **Updated:** 2026-12-15 · [Implementation](implementation.md) · [Testing](testing.md) · [GDD](../../GDD.md) · [Plan Maestro §1 (D-21 a D-40)](../../../PLAN_MAESTRO.md#1-decisiones-aprobadas-registro)
 
 Alguien que nunca ha jugado tiene que entender qué hacer en segundos y sin leer un manual. Tras el prototipo, el Director quiso "una más", pero al principio no supo qué hacer: había "muchos números, multiplicadores, rachas" (D-21). Esta guía convierte ese pedido en reglas **comprobables**: un revisor mira una captura o cronometra a un jugador nuevo y marca cada regla con un sí o un no. Vale para los tres juegos y la plataforma, y sirve al pilar *Simple para quien nunca ha jugado* del [GDD](../../GDD.md#pilares). No esconde nada: lo que sale de la pantalla principal queda a un toque, y las probabilidades siguen publicadas ([Plan Maestro §3](../../../PLAN_MAESTRO.md#3-marco-ético-y-de-cumplimiento-línea-roja)).
 
@@ -43,7 +43,7 @@ Palabras prohibidas en la interfaz principal y qué decir en su lugar. En la cap
 | XP, experiencia | **nivel de jugador** (la barra) | D-25: XP y rango en una sola barra |
 | rango | el nombre del rango ("Bate de Barrio") o **nivel de jugador** | Los nombres están en [Balance §6](../../balance/BALANCE.md#6-curva-de-xp-y-racha) |
 | racha de aciertos, racha de jonrones | no se nombra: basta la celebración ("¡Dos seguidos!") | |
-| racha (diaria) | **días seguidos** ("Llevas 2 días seguidos") `[ASSUMPTION]` | D-25 la llama "racha"; ver Preguntas abiertas |
+| racha (diaria) | **días seguidos** ("Llevas 2 días seguidos") | En UI principal orientada al jugador se usa "días seguidos" (`FEATURE_UNLOCKS.streak`); "racha" se reserva a código interno (`streak`) y capa de detalle |
 | tramo | solo su nombre ("Doble A") | |
 | mina, trampa | **ponche** (Zona de Strike), **ujier** (Subida al Palco) | |
 | semilla, hash, huella, RNG, *commit-reveal*, *provably fair* | **"Ronda verificable"**, **"Verificar ronda"** | El detalle técnico, en "Verificar ronda" |
@@ -53,9 +53,9 @@ Palabras prohibidas en la interfaz principal y qué decir en su lugar. En la cap
 
 ## Cómo se aplica en cada juego
 Cada nota de juego tiene dos tablas que esta guía exige: **"Qué se ve y qué va al panel"** (S-01, S-13) y **"Botón principal por momento"** (S-08).
-- [Zona de Strike](../zona-de-strike/design.md#simplicidad): aplicada con las decisiones D-22 a D-24, D-26 y D-27.
-- [Subida al Palco](../subida-al-palco/design.md#simplicidad) y [Derby de Jonrones](../derby-de-jonrones/design.md#simplicidad): propuesta, sin cambiar reglas ni números; lo que pide una decisión nueva va como pregunta abierta en cada nota.
-- [Metajuego](../metajuego/design.md#desbloqueo-progresivo): desbloqueo progresivo (D-25) y barra única de nivel de jugador.
+- [Zona de Strike](../zona-de-strike/design.md#simplicidad): implementada y verificada (D-22 a D-24, D-26, D-27, D-36 M2).
+- [Subida al Palco](../subida-al-palco/design.md#simplicidad) y [Derby de Jonrones](../derby-de-jonrones/design.md#simplicidad): implementadas y verificadas (D-31 a D-37).
+- [Metajuego](../metajuego/design.md#desbloqueo-progresivo): desbloqueo progresivo (D-25), lobby centrado en juegos (D-38) y barra única de nivel de jugador.
 
 ## Casos límite
 - **Un dato que el jugador necesita y no cabe en dos:** se convierte en parte del dibujo (los puestos de cada piso se ven, no se cuentan) o pasa a la tarjeta del nivel. Si no, se lleva al Director como pregunta, no se añade un tercer dato.
@@ -67,14 +67,15 @@ Cada nota de juego tiene dos tablas que esta guía exige: **"Qué se ve y qué v
 | Feature | Relación |
 |---|---|
 | [Zona de Strike](../zona-de-strike/design.md) | Primer juego con la guía aplicada |
-| [Subida al Palco](../subida-al-palco/design.md) | Propuesta de datos, práctica y capa de detalle |
-| [Derby de Jonrones](../derby-de-jonrones/design.md) | Propuesta de datos, primera ronda guiada y capa de detalle |
+| [Subida al Palco](../subida-al-palco/design.md) | Datos, práctica, torre completa sin scroll y capa de detalle |
+| [Derby de Jonrones](../derby-de-jonrones/design.md) | Datos, primera ronda guiada, 4 outs y capa de detalle |
 | [Metajuego](../metajuego/design.md) | Desbloqueo progresivo, HUD común y barra de nivel de jugador |
 
 ## Preguntas abiertas
-- [ASSUMPTION] Todos los umbrales de la tabla que no llevan número de decisión (S-02 a S-09 y S-01, S-10 fuera de Zona de Strike) son propuesta de D1 y esperan la aprobación del Director (D-21).
-- [ASSUMPTION] "Días seguidos" en vez de "racha" en la interfaz principal. D-25 usa la palabra "racha"; si el Director prefiere conservarla, se quita de la lista.
-- Para cumplir S-09 (≤ 15 s), el flujo actual de la primera visita (aviso +18 → apodo y avatar → lobby → juego) puede quedarse corto: escribir el apodo ya consume buena parte del tiempo. ¿Se pide el apodo y el avatar después de la primera ronda, con un apodo provisional? El aviso +18 no se mueve (Plan §3).
+- [ASSUMPTION] Los umbrales numéricos que no llevan decisión específica (`S-02` a `S-09`) siguen vigentes como criterios de QA automatizado en `tools/qa/`.
+- ✅ Cerrada (M5 / S-06): en textos de interfaz principal orientados al jugador se usa **"días seguidos"** (`FEATURE_UNLOCKS.streak`), reservando `"racha"` para identificadores internos y la capa de detalle del Derby.
+- ✅ Cerrada (D-29): el apodo y avatar se piden **después de la 1.ª ronda** (saltable) o al aparecer el ranking, nunca antes del primer juego (cumple `S-09`).
 
 ## Historial
 - 2026-11-26: diseñada (D1-Docs) tras el veredicto del Director sobre el prototipo de Zona de Strike (D-21).
+- 2026-12-15: sincronizada como `implemented` (Fases 3–7 + M1–M5, D-29..D-40) y cerradas las consultas de apodo (D-29) y "días seguidos" (S-06).

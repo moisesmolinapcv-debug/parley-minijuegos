@@ -28,9 +28,9 @@ test('derbyStarsReached: 0–3 estrellas según metas del nivel en los 30 nivele
 });
 
 test('derbyRoundResult: barrida (3★), pago exacto, sobre determinista y detalle en ms', () => {
-  const cfg = DERBY_LEVELS[0]; // N1: goal=2, star2=3, star3=5, envelopeScore=2300
+  const cfg = DERBY_LEVELS[0]; // N1: goal=3, star2=5, star3=6, envelopeScore=1000
   const entry = entryCost(cfg);
-  const errors = [0, -10, 15, -5, 20]; // 5 HR seguidos → barrida + score ≥ 2300
+  const errors = [0, -10, 15, -5, 20, -10]; // 6 HR seguidos → barrida + score ≥ 1000
   const round = finishRound(cfg, errors);
   assert.equal(round.finished, true);
 
@@ -41,20 +41,20 @@ test('derbyRoundResult: barrida (3★), pago exacto, sobre determinista y detall
   assert.equal(res1.stars, 3);
   assert.equal(res1.passed, true);
   assert.equal(res1.sweep, true);
-  assert.equal(res1.payout, derbyPayout(entry, 5, cfg));
+  assert.equal(res1.payout, derbyPayout(entry, cfg.star3HomeRuns, cfg));
   assert.equal(res1.xp, ECONOMY.xp.perAttempt + ECONOMY.xp.perPass);
   assert.equal(res1.envelopeEarned, true);
   assert.ok(res1.envelope);
   assert.equal(res1.rankingPoints, res1.payout + res1.envelope.fichas);
-  assert.equal(res1.detail.homeRuns, 5);
-  assert.equal(res1.detail.bestStreak, 5);
-  assert.equal(res1.detail.meanAbsErrorMs, 10); // (0+10+15+5+20)/5 = 10
+  assert.equal(res1.detail.homeRuns, cfg.star3HomeRuns);
+  assert.equal(res1.detail.bestStreak, cfg.star3HomeRuns);
+  assert.equal(res1.detail.meanAbsErrorMs, 10); // (0+10+15+5+20+10)/6 = 10
 });
 
-test('derbyRoundResult: 5 outs sin meta → 0★, no superado, 0 fichas, solo XP por intento', () => {
+test('derbyRoundResult: 4 outs sin meta → 0★, no superado, 0 fichas, solo XP por intento', () => {
   const cfg = DERBY_LEVELS[0];
   const entry = entryCost(cfg);
-  const errors = [null, 200, -250, 300, null];
+  const errors = [null, 200, -250, 300];
   const round = finishRound(cfg, errors);
   const res = derbyRoundResult(cfg, round, entry, { seed: '0011223344556677', swingErrors: errors });
   assert.equal(res.stars, 0);
@@ -64,7 +64,7 @@ test('derbyRoundResult: 5 outs sin meta → 0★, no superado, 0 fichas, solo XP
   assert.equal(res.envelopeEarned, false);
   assert.equal(res.envelope, null);
   assert.equal(res.xp, ECONOMY.xp.perAttempt);
-  assert.equal(res.detail.outs, 5);
+  assert.equal(res.detail.outs, 4);
   assert.equal(res.detail.meanAbsErrorMs, 250);
 });
 

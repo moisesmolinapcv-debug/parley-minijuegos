@@ -9,8 +9,12 @@
 
 /* ---------- Barra superior del juego ---------- */
 .zs-hud { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 52px; padding: 2px var(--sp-1); }
-.zs-hud__titulo { justify-items: start; text-align: left; }
-.zs-hud__der { display: flex; align-items: center; gap: var(--sp-2); }
+.zs-hud__titulo { display: grid; justify-items: start; text-align: left; min-width: 0; flex: 1; overflow: visible; }
+.zs-hud__titulo > span, .zs-hud__titulo .hud__juego, .zs-hud__titulo .hud__nivel {
+  max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.15;
+}
+.zs-hud__der { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+.zs-hud__mapa { min-height: 44px; min-width: 44px; padding: 0 12px; font-family: var(--fuente-texto); font-weight: var(--fw-negrita); font-size: var(--fs-min); text-transform: none; letter-spacing: 0; white-space: nowrap; }
 .zs-hud .chip-fichas { font-size: var(--fs-min); padding-right: var(--sp-3); }
 .zs-hud .chip-fichas .icono { width: 30px; height: 30px; }
 
@@ -49,7 +53,7 @@
 @keyframes zs-globo-entra { 0% { transform: scale(0.8) translateX(-12px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 
 /* ---------- Los DOS datos (D-23) ---------- */
-.zs-datos.panel { padding: var(--sp-3); display: grid; gap: var(--sp-2); min-height: 0; }
+.zs-datos.panel { position: relative; padding: var(--sp-3); display: grid; gap: var(--sp-2); min-height: 0; }
 .zs-premio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); line-height: 1.1; }
 .zs-premio--vacio { font-weight: var(--fw-negrita); color: var(--texto-suave); min-height: 34px; }
 .zs-nota-practica { font-size: var(--fs-min); color: var(--texto-suave); line-height: 1.25; }
@@ -92,25 +96,24 @@
 /* Cobrar ANTES de la meta: secundario con contorno (S-08); tras la meta pasa a .btn--cobrar (amarillo) */
 .zs-cobrar-sec { --btn-fondo: var(--parley-azul-profundo); --btn-glow: 0 0 0 transparent; border-color: var(--parley-amarillo); color: var(--parley-amarillo); font-size: var(--fs-lg); border-radius: var(--r-lg); }
 .zs-cobrar-sec::before { display: none; }
-.zs-fila-sec { display: grid; grid-template-columns: 2fr 1fr; gap: var(--sp-2); }
-.zs-fila-sec .btn { padding-inline: var(--sp-2); font-size: var(--fs-min); }
+.zs-fila-sec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.zs-fila-sec .btn { padding-inline: var(--sp-2); font-size: var(--fs-min); min-height: 44px; white-space: normal; line-height: 1.15; }
 .zs-fila-sec--una { grid-template-columns: 1fr; }
-.zs-enlaces { display: flex; justify-content: center; gap: var(--sp-5); }
+.zs-enlaces { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-4); }
 .zs-enlaces a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: var(--fw-negrita); padding: 0 8px; border-radius: var(--r-pill); background: var(--parley-azul-noche); }
 .zs-cobrar-txt { display: inline-flex; align-items: center; gap: 8px; }
 .zs-cobrar-txt img { width: 28px; height: 28px; }
 
 /* ---------- Pancarta "¡Nivel / Torre superado!" ---------- */
-.zs-pancarta { position: relative; width: min(100%, 290px); margin-inline: auto; aspect-ratio: 320 / 104; animation: zs-pancarta-entra var(--dur-lenta) var(--ease-pop) both; }
+.zs-pancarta { position: relative; container-type: inline-size; width: min(100%, 290px); margin-inline: auto; aspect-ratio: 320 / 104; animation: zs-pancarta-entra var(--dur-lenta) var(--ease-pop) both; }
 .zs-pancarta img { width: 100%; height: 100%; }
 .zs-pancarta__texto {
-  position: absolute; left: 12%; right: 12%; top: 26%; bottom: 25%;
+  position: absolute; left: 10%; right: 10%; top: 26%; bottom: 25%;
   display: grid; place-items: center; text-align: center; white-space: nowrap;
-  font-family: var(--fuente-titulo); font-size: 1.5rem; line-height: 1;
-  color: var(--blanco); -webkit-text-stroke: 5px var(--negro-contorno); paint-order: stroke fill;
+  font-family: var(--fuente-titulo); font-size: clamp(1rem, 8.6cqi, 1.45rem); line-height: 1;
+  color: var(--blanco); -webkit-text-stroke: clamp(2px, 1.5cqi, 5px) var(--negro-contorno); paint-order: stroke fill;
 }
-@media (min-width: 1024px) { .zs-pancarta__texto { font-size: 1.45rem; } }
-.zs-pancarta--sobre { position: absolute; z-index: 3; left: 0; right: 0; top: -14px; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+.zs-pancarta--sobre { position: static; margin: 2px auto 0; max-width: min(100%, 210px); pointer-events: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55)); }
 @keyframes zs-pancarta-entra { 0% { transform: scale(0.4) rotate(-4deg); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: none; } }
 
 /* ---------- Tarjeta del nivel ---------- */
@@ -161,7 +164,7 @@
 .zs-modal-fondo.is-activa { display: grid; }
 @media (min-width: 700px) { .zs-modal-fondo { place-items: center; padding: var(--sp-4); } }
 .zs-modal {
-  position: relative; width: min(100%, 520px); display: grid; gap: var(--sp-3);
+  position: relative; width: min(100%, 520px); max-width: calc(100vw - 16px); display: grid; gap: var(--sp-3);
   max-height: calc(100dvh - var(--sp-4)); overflow-y: auto; overscroll-behavior: contain;
   padding: var(--sp-4) var(--sp-4) var(--sp-4);
   border-radius: var(--r-lg); border: var(--contorno) solid var(--negro-contorno);
@@ -170,16 +173,17 @@
   text-align: left;
   animation: zs-hoja-entra var(--dur-media) var(--ease-out) both;
 }
-.zs-modal__titulo { font-size: var(--fs-xl); padding-right: 56px; }
+.zs-modal__titulo { font-size: var(--fs-xl); padding-right: 56px; overflow-wrap: anywhere; }
 .zs-modal__sub { font-size: var(--fs-md); margin-top: var(--sp-1); }
 .zs-modal__cerrar { position: absolute; top: 10px; right: 10px; }
 .zs-modal p { font-size: var(--fs-min); }
 .zs-modal .destacado { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--parley-azul-noche); border: 2px solid var(--panel-borde); }
 .zs-modal .destacado b { font-family: var(--fuente-titulo); font-weight: 400; font-size: var(--fs-lg); color: var(--parley-amarillo); }
+.zs-tabla-wrap { width: 100%; overflow-x: auto; max-width: 100%; }
 .zs-tabla { width: 100%; border-collapse: collapse; font-size: var(--fs-min); }
 .zs-tabla th { text-align: left; font-weight: var(--fw-medio); color: var(--texto-suave); padding: 4px 6px; border-bottom: 2px solid var(--panel-borde); }
-.zs-tabla td { padding: 5px 6px; border-bottom: 1px solid rgba(58, 99, 216, 0.4); white-space: nowrap; }
-.zs-tabla td:nth-child(2), .zs-tabla td:nth-child(3) { color: var(--parley-amarillo); font-weight: var(--fw-negrita); }
+.zs-tabla td { padding: 5px 6px; border-bottom: 1px solid rgba(58, 99, 216, 0.4); }
+.zs-tabla td:nth-child(2), .zs-tabla td:nth-child(3) { color: var(--parley-amarillo); font-weight: var(--fw-negrita); white-space: nowrap; }
 .zs-tabla tr.actual td { background: var(--parley-azul-noche); }
 .zs-tabla tr.actual td:first-child { box-shadow: inset 4px 0 0 var(--parley-amarillo); }
 .zs-formula { color: var(--texto-suave); }
@@ -278,6 +282,35 @@ html.reducir-movimiento .zs-nuevo, html.reducir-movimiento .zs-nodo--actual .zs-
   .zs-juego .zs-acciones { position: static; padding: 0 0 var(--safe-bottom); background: none; }
   .zs-juego .zs-acciones .btn--cobrar, .zs-juego .zs-acciones .zs-cobrar-sec { min-height: 56px; }
   .zs-juego--practica .zs-nota-practica { display: none; }
+}
+
+@media (max-width: 479px) {
+  .zs-hud .zs-info { min-width: 44px; padding: 0 8px; justify-content: center; gap: 0; }
+  .zs-hud .zs-info__txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+@media (max-width: 380px) {
+  .zs-tarjeta.panel { padding: var(--sp-3); }
+  .zs-tarjeta__datos li { padding: var(--sp-2); font-size: var(--fs-min); }
+  .zs-fila-sec { grid-template-columns: 1fr; }
+  .zs-modal { padding: var(--sp-3); }
+  .zs-tabla th, .zs-tabla td { padding: 4px 3px; }
+  .zs-modal__enlaces { grid-template-columns: 1fr; }
+  .zs-resultados__premio { grid-template-columns: minmax(76px, auto) 1fr; gap: var(--sp-2); }
+  .zs-resultados__sello { width: 76px; height: 76px; }
+  .zs-resultados__sello-vacio { width: auto; min-width: 76px; height: auto; min-height: 60px; }
+  .zs-mapa { padding-inline: 0; gap: var(--sp-3); }
+  .zs-mapa__resumen { flex-wrap: wrap; gap: var(--sp-2); }
+  .zs-mapa__resumen .btn { width: 100%; padding-inline: var(--sp-2); }
+  .zs-tramo.panel { padding: var(--sp-2); }
+  .zs-niveles { gap: var(--sp-2) 4px; }
+  .zs-nodo__num { width: 46px; height: 46px; font-size: var(--fs-md); }
+}
+
+@media (max-width: 359px) {
+  .zs-modal-fondo { padding: 4px; }
+  .zs-modal { max-width: calc(100vw - 8px); padding: var(--sp-2) 10px; }
+  .zs-tabla th, .zs-tabla td { padding: 4px 2px; }
 }
 
 @media (min-width: 900px) {

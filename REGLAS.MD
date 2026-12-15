@@ -2,7 +2,7 @@
 
 **Proyecto:** Mini Juegos con Grandes Premios (Parley.com.ve)  
 **Rol destinatario:** Encargado del Proyecto (dirección técnica, diseño, producto y QA)  
-**Vigencia:** Decisiones **D-01 a D-35** · Ver [`GUIA.MD`](GUIA.MD) para el manual práctico y el plan de continuidad.
+**Vigencia:** Decisiones **D-01 a D-40** · Ver [`GUIA.MD`](GUIA.MD) para el manual práctico y el plan de continuidad.
 
 > Este documento reúne las reglas vinculantes del proyecto. Ninguna entrega se aprueba si viola una norma aquí establecida.
 
@@ -12,22 +12,25 @@
 
 Ante cualquier contradicción entre documentos, código o maquetas, prevalece el siguiente orden estricto:
 
-1. **Decisiones aprobadas más recientes (`D-XX`)** en [`PLAN_MAESTRO.md`](PLAN_MAESTRO.md) §1 (vigentes: **D-01 a D-35**). Una decisión posterior sustituye a cualquier texto anterior (por ejemplo, **D-35** sustituye a **D-09** para el Derby).
+1. **Decisiones aprobadas más recientes (`D-XX`)** en [`PLAN_MAESTRO.md`](PLAN_MAESTRO.md) §1 (vigentes: **D-01 a D-40**). Una decisión posterior sustituye a cualquier texto anterior (por ejemplo, **D-35** sustituye a **D-09** para el Derby, **D-36 (M2)** acota **D-24/D-26/D-31**, y **D-37** sustituye a **D-15**).
 2. **Código de reglas puras (`src/rules/`)** para **todos** los números, probabilidades, multiplicadores, entradas, pagos, curvas de XP y tablas de niveles.
 3. **[`docs/balance/BALANCE.md`](docs/balance/BALANCE.md)** como documentación única de esos números (D-17). Si difiere de `src/rules/`, manda `src/rules/` y `BALANCE.md` debe regenerarse vía simulación (`node tools/sim/run-all.mjs`).
 4. **[`REGLAS.MD`](REGLAS.MD)** (este archivo) y **[`GUIA.MD`](GUIA.MD)** como síntesis vigente y reconciliada.
-5. **Notas de diseño (`docs/features/*/design.md`) y `docs/GDD.md`**: deben mantenerse alineadas; si presentan desfases respecto a `D-29..D-35`, **mandan las decisiones `D-XX`**.
-6. **Maquetas y arte en `design/`**: referencia visual. Las maquetas de Fase 1 (`design/mockups/`) son legadas y no prevalecen sobre `D-21..D-35` ni sobre producción.
+5. **Notas de diseño (`docs/features/*/design.md`) y `docs/GDD.md`**: deben mantenerse alineadas; si presentan desfases respecto a `D-29..D-40`, **mandan las decisiones `D-XX`**.
+6. **Maquetas y arte en `design/`**: referencia visual. Las maquetas de Fase 1 (`design/mockups/`) son legadas y no prevalecen sobre `D-21..D-40` ni sobre producción.
 
 ### Resolución explícita de desfases vigentes
-- **Motor del Derby de Jonrones:** **JS + Canvas 2D sin Phaser** (**D-35**). Ignorar las menciones a Phaser 4.2 en `PLAN_MAESTRO.md §7–§8` y `docs/GDD.md`, así como las skills `.claude/skills/phaser-*`.
+- **Motor del Derby de Jonrones:** **JS + Canvas 2D sin Phaser** (**D-35**, **D-36** 2026-12-11). Ignorar las menciones a Phaser 4.2 en `PLAN_MAESTRO.md §7–§8` y `docs/GDD.md`, así como las skills `.claude/skills/phaser-*`.
+- **Meta asegurada solo en Nivel 1 / Torre 1 (`D-36` M2, modifica `D-24`, `D-26`, `D-31`):** `hasSecuredTarget(levelIndex)` es `true` **únicamente en N1 / T1**. Desde N2/T2 en adelante es obligatorio cobrar en o por encima de la meta para superar el nivel y conservar sus estrellas. Además, no existen metas de 1 toque/piso (`goalPicks ≥ 2`, `goalFloor ≥ 2`).
+- **Derby de Jonrones (`D-35`, `D-37`, sustituye `D-15`):** rondas de **4 outs** (`OUTS_PER_ROUND = 4`), tope de premio **2,0 × entrada** (`derbyMaxPayoutMultiple: 2`), ventanas `76→44 ms`, variedad de lanzamientos más temprana (cambio N3, curva N8, slider N15, splitter N18), destello guía verde `showSweetSpotFlash` solo en Práctica y N1, anillo de *timing* siempre activo sin calibración, 2 datos en pantalla, ms/puntaje/racha solo en *"Ver detalle"* y guía **Gumersindo**.
+- **Lobby, navegación directa y pulido UX (`D-33`, `D-38`):** en `#/lobby` los juegos van primero, con entrada directa al juego activo (`#/juego/<id>`) y acceso secundario *"Mapa"* (`#/juego/<id>/mapa`); sin enlace `.a-responsable` redundante; lobby de primera visita con un solo botón principal; modales con cabecera/cierre separados (`hasOpenModal()`); torre completa a la vista sin scroll en Subida al Palco y pancarta responsiva (`container-type: inline-size`) compartida en `game-shell.css`.
+- **Cosméticos del Derby, Ranking y Premios Demo (`D-39`):** cosméticos propios del Derby (`DERBY_COSMETICS`) desbloqueables en N6/N13/N21/N30 y sobres, equipables en `#/perfil` y renderizados en Canvas 2D; ranking semanal unificado a **16 rivales** (`RANKING.rivals = 16`, `SIMULATED_RIVALS`) con liquidación de podio `PREMIO DEMO`; catálogo `DEMO_REWARDS` escalado a `1.500–20.000` fichas con modal de confirmación antes de canjear.
 - **Apodo y avatar (primera visita):** se solicitan **después de la 1.ª ronda** (se puede saltar) o al aparecer el ranking (**D-29**), nunca antes del primer juego como indicaba el flujo antiguo de `docs/GDD.md`.
 - **Oferta principal de Parley:** aparece **solo en el pie del lobby tras la 1.ª ronda**, nunca dentro de un juego ni en Resultados (**DG-06**, **D-29**).
-- **Pago de estrellas nuevas:** la recompensa fija de una estrella nueva **se paga aunque la ronda termine en ponche o ujier** (**D-29**, **D-31**). Las fichas acumuladas de la ronda solo se ganan al cobrar (o al limpiar el tablero / llegar al palco).
-- **Práctica guiada y "fichas de práctica":** en los 3 juegos sustituye al primer intento gratis del N1 (**D-22**, **D-31**, **D-35**); muestra *"fichas de práctica"* (cifra del N1, que no se paga, **D-29**). `BALANCE.md` debe actualizarse a v1.4 cuando el Derby pase a producción para retirar `FREE_FIRST_ATTEMPT.derby`.
+- **Pago de estrellas nuevas:** en N1/T1 (meta asegurada) y en los niveles donde una estrella ya fue alcanzada al cobrar (o en N1/T1 con ponche/ujier), la recompensa fija de una estrella nueva se paga una única vez (**D-29**, **D-31**, acotada por **D-36 M2** en N2+). Las fichas acumuladas de la ronda solo se ganan al cobrar (o al limpiar el tablero / llegar al palco).
+- **Práctica guiada y "fichas de práctica":** en los 3 juegos sustituye al primer intento gratis del N1 (`FREE_FIRST_ATTEMPT` = `false` en `mines`, `towers` y `derby`, **D-22**, **D-31**, **D-35**, **D-36 M2**); muestra *"fichas de práctica"* (cifra del N1, que no se paga, **D-29**).
 - **Desbloqueo de niveles y estadios:** cada nivel/torre superado (1★) abre el siguiente, incluido un estadio nuevo; no se exige total de estrellas mientras no haya decisión nueva (**D-32**).
-- **Subida al Palco en pantalla:** torre completa a la vista **sin scroll** (piso activo grande de 52 px, resto compacto no interactivo, sin miniatura lateral) y lobby de primera visita con un solo botón principal (**D-33**).
-- **Derby de Jonrones:** anillo de *timing* siempre activo, **sin calibración** en esta entrega, 2 datos en pantalla, milisegundos/puntaje/racha solo en *"Ver detalle"*, guía **Gumersindo** (**D-35**).
+- **Auditoría móvil `320×568` y harness QA (`D-40`):** los runners CDP verifican también `320×568` (tablas `Repertorio publicado`, tarjetas y pancartas con texto `≥ 16 px` sin recorte), `#/perfil` con `profile === null` (0 errores) y detección estricta de `internalOverflow`, `overlaps` y `collapsedText`.
 
 ---
 
@@ -85,7 +88,7 @@ En la **interfaz principal** (lobby, mapa, tarjeta de nivel, juego, mensajes de 
 | `semilla`, `hash`, `huella`, `RNG`, `commit-reveal`, `provably fair` | **"Ronda verificable"**, **"Verificar ronda"** | UI principal |
 | `factor`, `fórmula`, `combinaciones` | *(nada; vive en "ℹ Probabilidades")* | UI principal |
 
-- **Resolución de ambigüedad `"racha"` vs `"días seguidos"`:** mientras el Director no resuelva formalmente la consulta de `docs/features/simplicidad/design.md`, en textos orientados al jugador de la interfaz principal usar **"días seguidos"** (*"Llevas 2 días seguidos"*) para evitar jerga de casino, y reservar `"racha"` solo para documentación técnica o etiquetas internas si ya está en uso consistente con D-25.
+- **Resolución definitiva `"racha"` vs `"días seguidos"` (D-25 / S-06 / M5):** en todos los textos visibles de la interfaz principal para el jugador sobre visitas consecutivas, usar **"días seguidos"** (*"Volviste: cada día seguido que juegues, tu bono diario crece"* en `FEATURE_UNLOCKS.streak`; *"Llevas N días seguidos"*), evitando jerga de azar/casino; reservar `"racha"` únicamente a identificadores internos de código (`streak`), documentación técnica y la capa de detalle del Derby (*"Ver detalle"*), nunca como contador de aciertos en la pantalla principal de juego.
 - **Formato numérico:** números grandes con punto de miles (`1.234`), nunca abreviados (`1K`).
 
 ---
@@ -98,13 +101,13 @@ Todo juego y pantalla de la plataforma debe cumplir de forma verificable:
    - **Durante la ronda:** máximo **2 datos** visibles y **sin mostrar el saldo** en cabecera:
      - *Zona de Strike:* `"Si cobras ahora: X fichas"` + barra `"k de meta pelotas"`.
      - *Subida al Palco:* `"Si cobras ahora: X fichas"` + `"Piso p de meta"` (palco brilla con trofeo, sin cifra, D-31).
-     - *Derby de Jonrones:* outs restantes (pelotas que se tachan) + `"j de meta jonrones"` (D-35).
+     - *Derby de Jonrones:* outs restantes (pelotas que se tachan, 4 outs en **D-37**) + `"j de meta jonrones"` (**D-35**).
    - **Tarjeta del nivel:** ≤ 3 datos y ≤ 3 líneas de texto.
    - **Resultados (vista inicial):** ≤ 3 datos (qué pasó, premio/estrellas y siguiente paso). El resto va a *"Ver detalle"*.
 2. **Solo enteros en UI principal (S-05):** 0 decimales, 0 `%`, 0 `×`. Todo dato técnico vive a un toque en **"ℹ Probabilidades"** o **"Ver detalle"** (S-12, S-13).
-3. **Un solo botón principal por pantalla (S-08, DG-09, D-33):**
+3. **Un solo botón principal por pantalla (S-08, DG-09, D-33, D-38):**
    - Representa siempre el siguiente paso obvio (≤ 3 palabras + costo si cobra).
-   - En la primera visita al lobby, **solo** un juego lleva botón principal (*"¡A jugar!"*); los demás, secundario (*"Jugar"*).
+   - En `#/lobby`, las tarjetas de juego abren primero con entrada directa al juego (`#/juego/<id>`) y botón secundario *"Mapa"* (`#/juego/<id>/mapa`) (**D-38**); en la primera visita, **solo** un juego lleva botón principal (*"¡A jugar!"*) y los demás secundario (*"Jugar"*).
    - En Resultados: *"Siguiente nivel/torre/lanzador"* (o *"Siguiente estadio"* en torre jefe) si se superó; *"Revancha · X fichas"* si no. Si hay sobres del Derby, primero *"Abrir sobre"* (apertura directa, sin ruleta, D-35).
    - Cuando el paso obvio es tocar el tablero/puesto/batear, **no** hay botón principal.
 4. **Cero scroll en el área de juego (D-33):** a `360×740` y `375×667`, el tablero 5×5 o la torre completa (piso activo de 52 px + pisos compactos no botones), los 2 datos y el botón Cobrar deben verse completos sin desplazarse.
@@ -142,7 +145,7 @@ Mínimo WCAG AA: **≥ 4,5:1** en texto normal y **≥ 3:1** en texto grande (�
 ### Tipografía, assets y accesibilidad
 - **Fuentes (D-12):** **Lilita One** (títulos) y **Roboto** (cuerpo) alojadas localmente en `src/assets/fonts/` (`.woff2`). **Cero peticiones a Google Fonts ni CDNs externos** en producción.
 - **`LOGOS/` es solo lectura:** nunca editar ni sobrescribir `LOGOS/PARLEY LOGO.png` ni `LOGOS/PARLEY LOGO ISO.png`.
-- **Tamaños y tacto:** texto mínimo **16 px** en móvil y **18 px** en escritorio (`--fs-min: 1rem`); objetivos táctiles **≥ 44 px** (`--tap-min: 48px`; puestos activos 52 px); respetar `env(safe-area-inset-*)`.
+- **Tamaños y tacto:** texto mínimo **16 px** en móvil (verificado desde `320×568`, **D-40**) y **18 px** en escritorio (`--fs-min: 1rem`); objetivos táctiles **≥ 44 px** (`--tap-min: 48px`; puestos activos 52 px); respetar `env(safe-area-inset-*)`.
 - **No depender solo del color:** todo estado (pelota/ponche, libre/ujier, misiones, tramos, *timing*, etiquetas `SIMULADO` y `PREMIO DEMO`) debe diferenciarse por forma, ícono y texto.
 - **Teclado y lector de pantalla:** navegación completa con `Tab`/`Shift+Tab`, flechas (`roving tabindex` en cuadrícula/pisos), `Enter`/`Espacio`, `C` (cobrar), `I` (probabilidades), `R` (revancha), `Esc` (cerrar/atrás); foco visible (`--anillo-foco`) y preservado (`data-fk`); anuncios de estado en regiones `aria-live`.
 - **Movimiento y destellos:** respetar `prefers-reduced-motion` y las clases `html.reducir-movimiento` y `html.reducir-destellos`; máximo **3 destellos por segundo** en toda animación (WCAG 2.3.1).
@@ -163,7 +166,7 @@ Mínimo WCAG AA: **≥ 4,5:1** en texto normal y **≥ 3:1** en texto grande (�
 - **PRNG determinista y reproducibilidad:** usar exclusivamente `xoshiro128**` + `SplitMix64` (`src/rules/rng.js`) con flujos aislados (`childSeed`). Toda ronda en curso persiste `{ seed, acciones }` y se reconstruye mediante `replay()` desde `src/rules/`.
 - **Aritmética entera exacta (B-09):** todos los pagos se calculan con fracciones enteras (`BigInt`) y truncado `floor` (`minesPayout`, `towersPayout`, etc.). Prohibido calcular pagos reales con redondeo flotante impreciso.
 - **Seguridad DOM:** **cero `innerHTML`** con datos de usuario o interpolaciones dinámicas; usar exclusivamente `h()` / `textContent`.
-- **Cero acoplamiento cruzado entre juegos:** ningún juego en `src/app/games/<juegoA>/` puede importar archivos de `src/app/games/<juegoB>/`. Toda utilidad, CSS base, `sha256`, storage o helpers de HUD compartidos deben vivir en **`src/app/games/shared/`** (deuda actual de `subida-al-palco` importando de `zona-de-strike` a resolver antes de Fase 5).
+- **Cero acoplamiento cruzado entre juegos:** ningún juego en `src/app/games/<juegoA>/` puede importar archivos de `src/app/games/<juegoB>/`. Toda utilidad, CSS base (`game-shell.css`), `sha256`, storage o helpers de HUD compartidos viven en **`src/app/games/shared/`** (0 imports cruzados entre los 3 juegos).
 - **Audio 100 % sintetizado (D-27):** Web Audio API por código sin archivos de audio descargados ni voz; buses unificados vía `createSynth()` parametrizable en `src/app/audio/synth.js` (sin duplicar el sintetizador en cada juego).
 - **Rendimiento y aislamiento:** bundle total de producción (`dist/`) **< 2,5 MB**, rutas relativas (`base: './'`), **0 peticiones externas** en runtime y **0 errores de consola**.
 - **Convenciones de código:** ES Modules (`"type": "module"`, target `es2022`); identificadores/código en inglés; clases CSS y textos de interfaz en español (`es-VE`).
@@ -178,12 +181,12 @@ Mínimo WCAG AA: **≥ 4,5:1** en texto normal y **≥ 3:1** en texto grande (�
 
 | Cambio realizado | Verificación obligatoria | Criterio de aprobación |
 |---|---|---|
-| Cualquier cambio en `src/` | `node --test src/` | 100 % tests en verde (línea base actual: **237/237**) |
-| Cambio en `src/rules/levels.js`, `economy.js` o reglas de juego | `node tools/sim/run-all.mjs` (`npm.cmd run sim`) | 100 % verificaciones OK (actual: **28/28**), huella SHA-256 reproducida en 2 corridas y actualizada en `docs/balance/BALANCE.md` |
+| Cualquier cambio en `src/` | `node --test src/` | 100 % tests en verde (línea base actual: **285/285**) |
+| Cambio en `src/rules/levels.js`, `economy.js` o reglas de juego | `node tools/sim/run-all.mjs` (`npm.cmd run sim`) | 100 % verificaciones OK (actual: **31/31**), huella SHA-256 reproducida en 2 corridas (`bf166eda…`) y actualizada en `docs/balance/BALANCE.md` |
 | Cambio de build, assets o imports | `npm.cmd run build` (o `node ./node_modules/vite/bin/vite.js build`) | Compila sin errores, bundle `< 2,5 MB` |
-| Cambio visual, de UI, CSS o flujo de juego | Runners CDP en `tools/qa/` (`run.mjs`, `zona-de-strike.mjs`, `subida-al-palco.mjs`, y futuro `derby-de-jonrones.mjs`) en `360×740`, `375×667`, `768×1024` y `1920×1080` | `failures: []`, 0 errores de consola, 0 peticiones externas, 0 scroll horizontal, contraste ≥ 4,5:1, targets ≥ 44 px |
-| Cambio en arte o tokens en `design/` | `node design/verificar-recursos.mjs` y `contraste*.mjs` | 0 referencias rotas, 0 fallos WCAG |
-| Cambio en documentación (`docs/`) | `python .claude/skills/game-docs/scripts/check_docs.py` | 0 errores |
+| Cambio visual, de UI, CSS o flujo de juego | Todos los runners CDP en `tools/qa/` (`run.mjs`, `zona-de-strike.mjs`, `subida-al-palco.mjs`, `derby-de-jonrones.mjs`, `fase6.mjs`, `fase7-release.mjs`) en `320×568`, `360×740`, `375×667`, `768×1024`, `1280×800` y `1920×1080` | `failures: []`, 0 errores de consola, 0 peticiones externas, 0 scroll horizontal, 0 `internalOverflow`, 0 colisiones (`overlaps`), 0 texto colapsado (`collapsedText`), contraste ≥ 4,5:1, targets ≥ 44 px (**D-40**) |
+| Cambio en arte o tokens en `design/` | `npm.cmd run verify:assets` (`node design/verificar-recursos.mjs`) y `contraste*.mjs` | 0 referencias rotas, 0 fallos WCAG |
+| Cambio en documentación (`docs/`) | `python .claude/skills/game-docs/scripts/check_docs.py docs` | 0 errores, 0 avisos |
 
 ### Obligación de sincronización documental al cerrar cada fase
 Al cerrar una tarea o fase (y antes de presentarla al Director), es **obligatorio** sincronizar:

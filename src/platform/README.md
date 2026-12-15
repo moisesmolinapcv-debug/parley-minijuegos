@@ -33,7 +33,7 @@ Para activarlo, en `games.js` se pone `load: () => import('../app/games/<id>/ind
 
 | Miembro | Uso |
 |---|---|
-| `ctx.gameId`, `ctx.rulesId` | `'zona-de-strike'` / `'mines'` (id de `src/rules/`) |
+| `ctx.gameId`, `ctx.rulesId`, `ctx.initialView` | `'zona-de-strike'` / `'mines'` / `'play'` o `'map'` |
 | `ctx.wallet.balance` | Saldo actual (solo lectura) |
 | `ctx.wallet.chargeEntry(n)` | Cobra la entrada del intento. `{ ok, balance }` o `{ ok: false, reason: 'insufficient' \| 'paused' }`. Nunca deja saldo negativo |
 | `ctx.wallet.payout(n)` | Paga el premio de la ronda: `⌊n⌋` con el tope `ECONOMY.payoutCapFichas`. Suma puntos de ranking. Devuelve las fichas pagadas |
@@ -41,10 +41,11 @@ Para activarlo, en `games.js` se pone `load: () => import('../app/games/<id>/ind
 | `ctx.xp.add(n)` | Suma XP; las subidas de nivel pagan sus fichas. Devuelve `{ xp, fichas, levelUps }` |
 | `ctx.missions.track(evento, n = 1)` | Eventos publicados en `ctx.missions.events` (`homeRuns`, `minesCashouts`, `towersFloors`, …). Otros se ignoran |
 | `ctx.progress.get()` | `{ level, stars, rounds, tutorialDone }` del juego |
-| `ctx.progress.completeLevel({ level, stars })` | Nivel superado: paga solo estrellas nuevas (`newStarRewards`), desbloquea el siguiente y cuenta `passes`/`newStars` |
+| `ctx.progress.completeLevel({ level, stars, countPass = true })` | Nivel superado: paga solo estrellas nuevas (`newStarRewards`), desbloquea el siguiente y cuenta `passes` (si `countPass !== false` y aún no se contó en la ronda) y `newStars` |
 | `ctx.progress.markTutorialDone()` | Primer intento gratis del Nivel 1 ya usado |
 | `ctx.round.start()` / `ctx.round.end()` | Marcan la ronda. `start` cuenta `rounds` y `distinctGames`; `end` cuenta la ronda terminada (desbloqueo de la barra de nivel de jugador) y dispara el recordatorio de sesión si toca (nunca a mitad de ronda) |
 | `ctx.round.resume()` | Para una ronda **guardada** que se recupera al recargar la página: la marca como en curso **sin contarla otra vez** (no suma `rounds`, no cuenta misiones, no cobra entrada). Mientras dura, la cabecera de la plataforma no muestra el saldo (D-23) y la recarga gratis queda bloqueada. Emite `round:resumed`. Al terminar se llama a `round.end()` como siempre. La práctica no es una ronda: no llama a `start`, `resume` ni `end` |
+| `ctx.cosmetics` | `owned()`, `equipped()`, `unlock(id)`, `equip(id)`, `unequip(catOrId)` (cosméticos del Derby, D-39) |
 | `ctx.settings` | Copia congelada de los ajustes (volúmenes, `reduceMotion`, `reduceFlashes`, `vibration`…) |
 | `ctx.onSettingsChange(fn)` | Aviso cuando cambian los ajustes (se desuscribe solo en `dispose`) |
 | `ctx.isPaused()` | Pausa voluntaria activa |
@@ -58,4 +59,4 @@ El juego de prueba que valida este contrato está en `game-contract.test.js` (so
 
 ## Eventos del bus (`platform.bus`)
 
-`state:changed` · `wallet:changed` · `xp:changed` · `level:up` · `daily:claimed` · `mission:completed` · `mission:claimed` · `weekly:completed` · `recharge` · `settings:changed` · `pause:started` · `round:started` · `round:resumed` · `round:ended` · `feature:unlocked` · `profile:changed` · `session:reminder` · `storage:error`.
+`state:changed` · `wallet:changed` · `xp:changed` · `level:up` · `daily:claimed` · `mission:completed` · `mission:claimed` · `weekly:completed` · `recharge` · `settings:changed` · `pause:started` · `round:started` · `round:resumed` · `round:ended` · `feature:unlocked` · `profile:changed` · `ranking:settled` · `cosmetic:unlocked` · `cosmetic:equipped` · `session:reminder` · `storage:error`.

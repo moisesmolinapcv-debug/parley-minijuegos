@@ -84,3 +84,16 @@ export function sanitizeProfile(raw) {
     team: teamById(raw.team) ? raw.team : null,
   };
 }
+
+/** Datos seguros de presentación cuando `profile` es null (primer acceso antes de crearlo). */
+export function profileDisplay(profile) {
+  const hasProfile = Boolean(profile);
+  return {
+    hasProfile,
+    nickname: profile?.nickname ?? 'Sin perfil aún',
+    avatar: profile?.avatar ?? DEFAULT_AVATAR,
+    team: profile?.team ?? null,
+    editTitle: hasProfile ? 'Cambiar apodo, avatar y equipo' : 'Crea tu perfil',
+    submitLabel: hasProfile ? 'Guardar cambios' : 'Crear perfil',
+  };
+}

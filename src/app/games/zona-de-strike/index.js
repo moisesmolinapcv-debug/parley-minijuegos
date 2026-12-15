@@ -6,6 +6,7 @@ import '../shared/game-shell.css';
 import './zds.css';
 import { h, fmt } from '../../ui/dom.js';
 import { icon, ICONS } from '../../ui/icons.js';
+import { hasOpenModal } from '../../ui/modal.js';
 import { createSynth } from '../../audio/synth.js';
 import { sha256Hex, sha256HexSync } from '../shared/sha256.js';
 import * as L from './logic.js';
@@ -88,17 +89,17 @@ function estrellas(n, { cls = '' } = {}) {
   return [0, 1, 2].map((i) => h('img', { class: i < n ? cls : `${cls} vacia`.trim(), src: ICONS.estrella, alt: '', width: 24, height: 24 }));
 }
 
-function chipFichas(value) {
-  return h('span', { class: 'chip-fichas', 'data-saldo': '', 'aria-label': `${fmt(value)} Fichas Parley` }, icon('ficha'), h('span', { 'data-num': '' }, fmt(value)));
-}
-
 function infoButton(onClick) {
   return h('button', { class: 'btn btn--fantasma zs-info', type: 'button', onclick: onClick, 'aria-haspopup': 'dialog' },
-    h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades');
+    h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), h('span', { class: 'zs-info__txt' }, 'Probabilidades'));
 }
 
-function setHud({ title, sub, info, chip }) {
-  const right = h('div', { class: 'zs-hud__der' }, chip != null ? chipFichas(ctx.wallet.balance) : null, info ? infoButton(() => openPanel()) : null);
+function mapHudButton(onClick) {
+  return h('button', { class: 'btn btn--fantasma zs-hud__mapa', type: 'button', onclick: onClick }, 'Mapa');
+}
+
+function setHud({ title, sub, info, map }) {
+  const right = h('div', { class: 'zs-hud__der' }, map ? mapHudButton(map) : null, info ? infoButton(() => openPanel()) : null);
   hudBox.replaceChildren(h('div', { class: 'zs-hud' },
     h('div', { class: 'hud__centro zs-hud__titulo' }, h('span', { class: 'hud__juego' }, title), h('span', { class: 'hud__nivel' }, sub)),
     right));
@@ -176,7 +177,7 @@ function showMap() {
         h('p', {}, `Niveles ${tier.from}–${tier.to} · entrada ${L.entryFor(tier.from)} fichas`)),
       h('ol', { class: 'zs-niveles' }, items));
   });
-  const main = h('main', { class: 'zs-mapa' },
+  const main = h('div', { class: 'zs-mapa' },
     h('div', { class: 'zs-mapa__resumen panel' },
       h('span', { class: 'total', 'aria-label': `${total} de ${max} estrellas` }, icon('estrella'), `${total} / ${max}`),
       h('button', { class: 'btn btn--primario', type: 'button', 'data-fk': 'jugar', onclick: () => showCard(current.level) }, `Jugar Nivel ${current.level}`)),
@@ -185,7 +186,7 @@ function showMap() {
       h('li', {}, h('i', { style: { background: '#53CC55' } }), 'Superado'),
       h('li', {}, h('i', { style: { background: '#F5E525' } }), 'Abierto'),
       h('li', {}, h('i', { style: { background: '#2A3358', 'border-style': 'dashed' } }), 'Con candado: supera el anterior')));
-  setHud({ title: 'Zona de Strike', sub: 'Mapa de niveles', chip: true });
+  setHud({ title: 'Zona de Strike', sub: 'Mapa de niveles' });
   show('map', main);
   focusIn('[data-fk="jugar"]');
 }
@@ -217,20 +218,19 @@ function showCard(level, message = '') {
     : ctx.wallet.canRecharge()
       ? h('button', { class: 'btn btn--cobrar btn--grande btn--bloque', type: 'button', 'data-fk': 'batear', onclick: () => doRecharge(() => showCard(level)) }, 'Recarga gratis')
       : h('button', { class: 'btn btn--primario btn--grande btn--bloque', type: 'button', disabled: true }, `¡A batear! · ${fmt(entry)} fichas`);
-  const main = h('main', { class: 'zs-tarjeta-pantalla' },
+  const main = h('div', { class: 'zs-tarjeta-pantalla' },
     h('section', { class: 'zs-tarjeta panel', 'aria-label': `Nivel ${level}` },
       h('h2', { class: 'zs-tarjeta__titulo' }, `Nivel ${level} · ${tierName(level)}`),
       h('ul', { class: 'zs-tarjeta__datos' },
         h('li', {}, plural(cfg.strikes, 'ponche escondido', 'ponches escondidos')),
         h('li', {}, `Meta: ${plural(cfg.goalPicks, 'pelota', 'pelotas')}`),
         h('li', { 'aria-label': `Estrellas del nivel: ${stars} de 3` }, h('span', { class: 'zs-barra-estrella__estrellas', 'aria-hidden': 'true' }, estrellas(stars)))),
-      h('p', { class: 'zs-regla' }, 'Llega a la meta y pasas el nivel.'),
+      h('p', { class: 'zs-regla' }, L.hasSecuredTarget(level) ? 'Llega a la meta y pasas el nivel.' : 'Llega a la meta y cobra para pasar el nivel.'),
       play,
       msg,
-      h('div', { class: 'zs-fila-sec' },
-        h('button', { class: 'btn btn--fantasma', type: 'button', onclick: () => openPanel() }, h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades'),
-        h('button', { class: 'btn btn--fantasma', type: 'button', onclick: showMap }, 'Mapa'))));
-  setHud({ title: `Nivel ${level}`, sub: tierName(level), chip: true });
+      h('div', { class: 'zs-fila-sec zs-fila-sec--una' },
+        h('button', { class: 'btn btn--fantasma', type: 'button', onclick: () => openPanel() }, h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades'))));
+  setHud({ title: `Nivel ${level}`, sub: tierName(level), map: showMap });
   show('card', main);
   focusIn('[data-fk="batear"]');
 }
@@ -307,7 +307,7 @@ function showPlay(rec) {
   p.datos = h('section', { class: 'zs-datos panel', 'aria-label': v.practice ? 'Tu práctica' : 'Tu ronda' });
   p.acciones = h('div', { class: 'zs-acciones' });
   p.cobrar = h('button', { class: 'btn zs-cobrar-sec', type: 'button', 'data-fk': 'cobrar', onclick: onCash }, 'Cobrar');
-  const main = h('main', { class: `zs-juego${v.practice ? ' zs-juego--practica' : ''}` }, p.aviso, p.tablero, p.datos, p.acciones);
+  const main = h('div', { class: `zs-juego${v.practice ? ' zs-juego--practica' : ''}` }, p.aviso, p.tablero, p.datos, p.acciones);
   setHud(v.practice
     ? { title: 'Práctica', sub: 'Zona de Strike', info: true }
     : { title: `Nivel ${rec.level}`, sub: tierName(rec.level), info: true });
@@ -412,7 +412,10 @@ function renderDatos(v, { first = false } = {}) {
       h('span', { class: 'zs-premio__valor' }, icon('ficha'), num, ' ', h('small', {}, v.practice ? 'fichas de práctica' : 'fichas')));
   let msg = null;
   if (postGoal) {
-    const txt = p.msg === 'estrella' ? '¡Estrella! Es tuya.' : v.stars >= 3 ? '¡Tres estrellas! Ya puedes cobrar tus fichas.' : '¡Nivel superado! Cobra tus fichas o sigue por la estrella.';
+    const secured = L.hasSecuredTarget(S.rec.level);
+    const txt = secured
+      ? (p.msg === 'estrella' ? '¡Estrella! Es tuya.' : v.stars >= 3 ? '¡Tres estrellas! Ya puedes cobrar tus fichas.' : '¡Nivel superado! Cobra tus fichas o sigue por la estrella.')
+      : (p.msg === 'estrella' ? '¡Otra estrella en juego! Cobra para asegurarla.' : v.stars >= 3 ? '¡Tres estrellas! Cobra para pasar el nivel.' : '¡Meta alcanzada! Cobra ahora para pasar el nivel.');
     msg = h('p', { class: 'zs-mensaje-meta' }, txt);
   }
   fill(p.datos, postGoal ? starBar(v) : metaBar(v), msg, premio, v.practice ? h('p', { class: 'zs-nota-practica' }, 'En la práctica no pierdes ni ganas fichas.') : null);
@@ -457,8 +460,8 @@ function onCell(i) {
   L.saveRecord(storage, rec); // DG-02: el toque queda guardado antes que nada
   S.rec = rec;
   const ev = r.events;
-  // META ASEGURADA (D-24) y estrellas por alcance (D-26): se guardan en el mismo toque
-  if (rec.kind === 'normal' && ev.stars > rec.savedStars) rec = saveStars(rec, ev.stars);
+  // META ASEGURADA (D-36): solo N1 guarda estrellas en el mismo toque; N2+ exige cobrar
+  if (rec.kind === 'normal' && L.hasSecuredTarget(rec.level) && ev.stars > rec.savedStars) rec = saveStars(rec, ev.stars);
   const v = L.view(rec);
   const p = S.p;
   p.newBall = ev.ball;
@@ -493,10 +496,14 @@ function onCell(i) {
   if (ev.goalJustReached) {
     synth.play('goal');
     if (!v.practice) showBanner();
-    say(v.practice ? 'Meta alcanzada. Ahora tú decides: cobrar o seguir.' : 'Nivel superado. Cobra tus fichas o sigue por la estrella.');
+    say(v.practice
+      ? 'Meta alcanzada. Ahora tú decides: cobrar o seguir.'
+      : L.hasSecuredTarget(rec.level)
+        ? 'Nivel superado. Cobra tus fichas o sigue por la estrella.'
+        : 'Meta alcanzada. Cobra ahora para superar el nivel.');
   } else if (ev.starJustReached) {
     synth.play('star');
-    say('Estrella. Es tuya.');
+    say(L.hasSecuredTarget(rec.level) ? 'Estrella. Es tuya.' : 'Alcanzaste otra estrella. Cobra para asegurarla.');
   } else {
     say(`Pelota. Si cobras ahora: ${fmt(v.cashNow)} fichas. ${v.picks} de ${v.goal} pelotas.`);
   }
@@ -504,7 +511,7 @@ function onCell(i) {
 
 /** Guarda estrellas nuevas en la plataforma (completeLevel paga solo las nuevas). */
 function saveStars(rec, stars) {
-  const res = ctx.progress.completeLevel({ level: rec.level, stars });
+  const res = ctx.progress.completeLevel({ level: rec.level, stars, countPass: rec.savedStars === 0 });
   const next = { ...rec, savedStars: stars, starFichas: rec.starFichas + (res.fichas ?? 0), newStars: rec.newStars + (res.newStars ?? 0), xpStars: rec.xpStars + (res.xp ?? 0) };
   L.saveRecord(storage, next);
   S.rec = next;
@@ -512,8 +519,9 @@ function saveStars(rec, stars) {
 }
 
 function showBanner() {
-  const b = h('div', { class: 'zs-pancarta zs-pancarta--sobre', role: 'status' }, h('img', { src: pancartaImg, alt: '' }), h('p', { class: 'zs-pancarta__texto' }, '¡Nivel superado!'));
-  S.p.tablero.prepend(b);
+  const secured = L.hasSecuredTarget(S.rec?.level ?? 1);
+  const b = h('div', { class: 'zs-pancarta zs-pancarta--sobre', role: 'status' }, h('img', { src: pancartaImg, alt: '' }), h('p', { class: 'zs-pancarta__texto' }, secured ? '¡Nivel superado!' : '¡Meta alcanzada!'));
+  S.p.datos.append(b);
   later(() => b.remove(), 1900);
 }
 
@@ -627,7 +635,6 @@ function showResults(rec, resumed = false) {
     leaveResults(() => beginRound(level));
   };
   const rematch = (primary) => h('button', { class: primary ? 'btn btn--revancha btn--grande btn--bloque' : 'btn btn--revancha', type: 'button', 'data-fk': primary ? 'principal' : 'revancha', onclick: rematchAction }, rematchLabel);
-  const mapBtn = h('button', { class: 'btn btn--fantasma', type: 'button', onclick: () => leaveResults(showMap) }, 'Mapa');
   const detalle = h('section', { class: 'zs-detalle panel', hidden: true, 'aria-label': 'Detalle de la ronda' },
     fila('Entrada', `${fmt(entry)} fichas`),
     fila('Pelotas destapadas', String(v.picks)),
@@ -651,13 +658,13 @@ function showResults(rec, resumed = false) {
       h('p', { class: 'grande' }, numNode, ' ', h('small', {}, 'fichas')),
       rec.starFichas > 0 ? h('p', {}, `+${fmt(rec.starFichas)} fichas por ${plural(rec.newStars, 'estrella nueva', 'estrellas nuevas')}`) : null,
       passed && st.stars < 3 ? h('p', { class: 'suave' }, `La ${st.stars + 1}.ª estrella sale con ${st.stars === 1 ? v.cfg.star2Picks : v.cfg.star3Picks} pelotas.`) : null));
-  const main = h('main', { class: 'zs-resultados' },
+  const main = h('div', { class: 'zs-resultados' },
     passed ? h('div', { class: 'zs-pancarta' }, h('img', { src: pancartaImg, alt: '' }), h('p', { class: 'zs-pancarta__texto' }, '¡Nivel superado!')) : null,
     globo({ avatar, texto: phrase }),
     premio,
     h('div', { class: 'zs-resultados__botones' },
       passed ? (last ? mapOnly : next) : rematch(true),
-      h('div', { class: `zs-fila-sec${passed ? '' : ' zs-fila-sec--una'}` }, passed ? rematch(false) : null, mapBtn),
+      passed ? h('div', { class: 'zs-fila-sec zs-fila-sec--una' }, rematch(false)) : null,
       h('div', { class: 'zs-enlaces' },
         h('button', { type: 'button', class: 'zs-enlace-info', onclick: () => openPanel() }, h('span', { class: 'zs-info__i', 'aria-hidden': 'true' }, 'i'), 'Probabilidades'),
         detalleBtn),
@@ -669,16 +676,14 @@ function showResults(rec, resumed = false) {
         h('li', {}, h('span', { style: { 'background-image': `url("${casillaPelotaUrl}")` } }), 'Destapada'),
         h('li', {}, h('span', { style: { 'background-image': `url("${casillaPelotaRevUrl}")` } }), 'Pelota'),
         h('li', {}, h('span', { style: { 'background-image': `url("${casillaPoncheRevUrl}")` } }), 'Ponche'))));
-  setHud({ title: `Nivel ${level}`, sub: tierName(level), chip: true });
+  setHud({ title: `Nivel ${level}`, sub: tierName(level), map: () => leaveResults(showMap) });
   show('results', main);
   S.rematch = rematchAction;
   S.ending = false;
-  const chipNum = hudBox.querySelector('[data-num]');
   if (!resumed) {
     countTo(numNode, 0, st.paid, { dur: 700 });
     if (st.paid > 0) {
-      countTo(chipNum, Math.max(0, ctx.wallet.balance - st.paid), ctx.wallet.balance, { dur: 800 });
-      later(() => flyChips(premio, hudBox.querySelector('.chip-fichas'), st.stars >= 1 && st.outcome !== 'cobro-antes' ? 10 : 6), 120);
+      later(() => flyChips(premio, document.querySelector('.topbar .chip-fichas'), st.stars >= 1 && st.outcome !== 'cobro-antes' ? 10 : 6), 120);
       later(() => synth.play('crowd'), 80);
     }
   }
@@ -742,23 +747,28 @@ function openPanel() {
       h('td', {}, `${r.k}${r.now && inRound ? ' · ahora' : ''}${r.tag === 'meta' ? ' · meta ★' : r.tag === '2★' ? ' · ★★' : r.tag === '3★' ? ' · ★★★' : ''}`),
       h('td', {}, fmt(r.fichas)), h('td', {}, `×${NF2.format(r.mult)}`), h('td', {}, pct(r.reach, 1))))));
   const verif = verifySection(rec, v);
+  const secured = L.hasSecuredTarget(level);
   const reglas = h('ul', { class: 'zs-reglas' },
     h('li', {}, 'El tablero tiene 25 casillas. Al empezar la ronda se fija cuántas esconden un ponche y dónde, y no cambia nunca durante la ronda.'),
     h('li', {}, 'Cada toque destapa una casilla. Cada pelota sube lo que te llevas; puedes cobrar desde la primera pelota.'),
-    h('li', {}, 'Llegas a la meta y pasas el nivel en ese mismo toque, aunque luego salga un ponche. En ese caso pierdes las fichas de la ronda, pero no el nivel ni las estrellas.'),
-    h('li', {}, 'Las estrellas se quedan al alcanzarlas: 2★ y 3★ con más pelotas. Las fichas de la ronda solo se ganan al cobrar.'),
+    h('li', {}, secured
+      ? 'En el Nivel 1, llegas a la meta y pasas el nivel en ese mismo toque, aunque luego salga un ponche. En ese caso pierdes las fichas de la ronda, pero no el nivel ni las estrellas.'
+      : 'Desde el Nivel 2, debes cobrar al llegar a la meta o más arriba para superar el nivel y conservar tus estrellas. Si sale ponche antes de cobrar, pierdes la ronda.'),
+    h('li', {}, secured
+      ? 'En el Nivel 1 las estrellas se quedan al alcanzarlas: 2★ y 3★ con más pelotas. Las fichas de la ronda solo se ganan al cobrar.'
+      : 'Las estrellas de 1★, 2★ y 3★ se ganan al cobrar con suficientes pelotas (o al destapar todas las pelotas sin ponche).'),
     h('li', {}, 'Cada ronda, incluida la Revancha, cuesta la entrada del tramo. El cobro se redondea hacia abajo y tiene un tope por ronda.'),
     h('li', {}, 'No hay ayudas ni trucos, y las probabilidades son fijas: no cambian según cómo juegues.'));
   const body = [
     h('h2', { id: 'zs-t-prob', class: 'zs-modal__titulo' }, practice ? 'Probabilidades · Práctica' : `Probabilidades · Nivel ${level}`),
     h('button', { class: 'btn btn--icono btn--fantasma zs-modal__cerrar', type: 'button', 'aria-label': 'Cerrar', 'data-fk': 'cerrar', onclick: () => closePanel(true) }, icon('cerrar')),
-    h('p', { class: 'zs-regla' }, 'Llega a la meta y pasas el nivel.'),
+    h('p', { class: 'zs-regla' }, secured ? 'Llega a la meta y pasas el nivel.' : 'Llega a la meta y cobra para pasar el nivel.'),
     h('p', { class: 'destacado' }, ahora),
     h('p', {}, `Superar el nivel (llegar a ${plural(cfg.goalPicks, 'pelota', 'pelotas')}): `, h('strong', { class: 'texto-premio' }, pct(cfg.passProbability, 1)),
       ` · 2.ª estrella (${cfg.star2Picks}): `, h('strong', { class: 'texto-premio' }, pct(cfg.star2Probability, 1)),
       ` · 3.ª estrella (${cfg.star3Picks}): `, h('strong', { class: 'texto-premio' }, pct(cfg.star3Probability, 1)),
       `. Entrada: ${fmt(entry)} fichas${practice ? ' (la práctica no cobra nada)' : ''}.`),
-    tabla,
+    h('div', { class: 'zs-tabla-wrap', 'data-qa-scrollable': '' }, tabla),
     h('p', { class: 'zs-formula' }, h('b', {}, 'Cómo se calcula: '), `premio = ${String(DEFAULT_FACTOR).replace('.', ',')} × C(25, k) ÷ C(${25 - strikes}, k) con k pelotas; te llevas la entrada × el premio, redondeado hacia abajo. «Llegar» es la probabilidad de destapar esas pelotas seguidas desde el primer toque.`),
     h('h3', { class: 'zs-modal__sub' }, 'Reglas completas'),
     reglas,
@@ -832,7 +842,7 @@ function closePanel(restore) {
 // ============================== TECLADO GLOBAL =====================================================
 
 function handleKey(e) {
-  if (disposed || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (disposed || e.altKey || e.ctrlKey || e.metaKey || hasOpenModal()) return;
   if (modalEl) {
     if (e.key === 'Escape') { e.preventDefault(); closePanel(true); return; }
     if (e.key === 'Tab') { // el foco se queda dentro del panel
@@ -862,7 +872,7 @@ function resume() {
       let rec = round;
       S.rec = rec;
       const v = L.view(rec);
-      if (v.stars > rec.savedStars) rec = saveStars(rec, v.stars); // la meta se guardó en el toque, pero por si se cayó justo antes
+      if (L.hasSecuredTarget(rec.level) && v.stars > rec.savedStars) rec = saveStars(rec, v.stars); // la meta se guardó en el toque, pero por si se cayó justo antes
       if (v.over) {
         const done = rec.settled ? rec : settleRound(rec);
         showResults(done, true);
@@ -876,7 +886,9 @@ function resume() {
   const prac = L.loadRecord(storage, 'practice');
   if (prac) { showPlay(prac); return; }
   if (!ctx.progress.get().tutorialDone) { startPractice(); return; }
-  showMap();
+  if (ctx.initialView === 'map') { showMap(); return; }
+  const curLevel = Math.min(L.LAST_LEVEL, Math.max(1, ctx.progress.get().level ?? 1));
+  showCard(curLevel);
 }
 
 export default {

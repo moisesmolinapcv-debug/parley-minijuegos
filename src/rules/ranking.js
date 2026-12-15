@@ -4,34 +4,41 @@
 // Todos los premios de podio están explícitamente etiquetados como PREMIO DEMO (sin sorteos).
 
 import { createChildRng } from './rng.js';
+import { RANKING, RANKING_REWARDS, rankingReward } from './economy.js';
 
 export const RANKING_SEED_LABEL = 'ranking-semanal';
+export { RANKING, RANKING_REWARDS };
 
-// 16 rivales ficticios oficiales (docs/features/universo/design.md), cero nombres reales ni LVBP/MLB.
+// 16 rivales ficticios oficiales (unificados con RANKING.rivals = 16, D-39), cero nombres reales ni LVBP/MLB.
 export const SIMULATED_RIVALS = Object.freeze([
-  Object.freeze({ id: 'rival-01', nickname: 'Cotufa_Master', team: 'cocuyos', base: 1450, spread: 620 }),
-  Object.freeze({ id: 'rival-02', nickname: 'LaTíaDeLaTribuna', team: 'guacamayas', base: 1280, spread: 540 }),
-  Object.freeze({ id: 'rival-03', nickname: 'ElPanaDelPalco', team: 'picures', base: 1120, spread: 480 }),
-  Object.freeze({ id: 'rival-04', nickname: 'DoñaGuarapita', team: 'morrocoyes', base: 960, spread: 420 }),
-  Object.freeze({ id: 'rival-05', nickname: 'ChamoBatazo', team: 'toninas', base: 840, spread: 380 }),
-  Object.freeze({ id: 'rival-06', nickname: 'MorrocoyVeloz', team: 'morrocoyes', base: 740, spread: 340 }),
-  Object.freeze({ id: 'rival-07', nickname: 'LaReinaDelJonrón', team: 'paraulatas', base: 650, spread: 300 }),
-  Object.freeze({ id: 'rival-08', nickname: 'CompadreBoxScore', team: 'cachicamos', base: 560, spread: 260 }),
-  Object.freeze({ id: 'rival-09', nickname: 'ElDelBateDeOro', team: 'baquiros', base: 480, spread: 230 }),
-  Object.freeze({ id: 'rival-10', nickname: 'GuacamayaFiestera', team: 'guacamayas', base: 410, spread: 200 }),
-  Object.freeze({ id: 'rival-11', nickname: 'CocuyitoFeliz', team: 'cocuyos', base: 340, spread: 180 }),
-  Object.freeze({ id: 'rival-12', nickname: 'TerquitoDelPáramo', team: 'baquiros', base: 280, spread: 150 }),
-  Object.freeze({ id: 'rival-13', nickname: 'ElCatireDeLaGrada', team: 'cachicamos', base: 220, spread: 130 }),
-  Object.freeze({ id: 'rival-14', nickname: 'MandarinaPicure', team: 'picures', base: 170, spread: 110 }),
-  Object.freeze({ id: 'rival-15', nickname: 'SilbadorDeMesaVerde', team: 'paraulatas', base: 120, spread: 90 }),
-  Object.freeze({ id: 'rival-16', nickname: 'LaSeñoraDelMegáfono', team: 'toninas', base: 70, spread: 70 }),
+  Object.freeze({ id: 'rival-01', nickname: 'Cotufa_Master', team: 'cocuyos', base: 11500, spread: 3500 }),
+  Object.freeze({ id: 'rival-02', nickname: 'LaTíaDeLaTribuna', team: 'guacamayas', base: 9600, spread: 2800 }),
+  Object.freeze({ id: 'rival-03', nickname: 'ElPanaDelPalco', team: 'picures', base: 8000, spread: 2400 }),
+  Object.freeze({ id: 'rival-04', nickname: 'DoñaGuarapita', team: 'morrocoyes', base: 6800, spread: 2000 }),
+  Object.freeze({ id: 'rival-05', nickname: 'ChamoBatazo', team: 'toninas', base: 5700, spread: 1700 }),
+  Object.freeze({ id: 'rival-06', nickname: 'MorrocoyVeloz', team: 'morrocoyes', base: 4800, spread: 1400 }),
+  Object.freeze({ id: 'rival-07', nickname: 'LaReinaDelJonrón', team: 'paraulatas', base: 4000, spread: 1200 }),
+  Object.freeze({ id: 'rival-08', nickname: 'CompadreBoxScore', team: 'cachicamos', base: 3300, spread: 1000 }),
+  Object.freeze({ id: 'rival-09', nickname: 'ElDelBateDeOro', team: 'baquiros', base: 2700, spread: 850 }),
+  Object.freeze({ id: 'rival-10', nickname: 'GuacamayaFiestera', team: 'guacamayas', base: 2200, spread: 700 }),
+  Object.freeze({ id: 'rival-11', nickname: 'CocuyitoFeliz', team: 'cocuyos', base: 1750, spread: 550 }),
+  Object.freeze({ id: 'rival-12', nickname: 'TerquitoDelPáramo', team: 'baquiros', base: 1350, spread: 450 }),
+  Object.freeze({ id: 'rival-13', nickname: 'ElCatireDeLaGrada', team: 'cachicamos', base: 1000, spread: 350 }),
+  Object.freeze({ id: 'rival-14', nickname: 'MandarinaPicure', team: 'picures', base: 700, spread: 280 }),
+  Object.freeze({ id: 'rival-15', nickname: 'SilbadorDeMesaVerde', team: 'paraulatas', base: 450, spread: 220 }),
+  Object.freeze({ id: 'rival-16', nickname: 'LaSeñoraDelMegáfono', team: 'toninas', base: 250, spread: 150 }),
 ]);
 
-export const WEEKLY_PODIUM_DEMO_PRIZES = Object.freeze([
-  Object.freeze({ rank: 1, badge: 'PREMIO DEMO', title: 'Trofeo Estelar Semanal', detail: 'Insignia de campeón + 500 Fichas Parley (PREMIO DEMO)' }),
-  Object.freeze({ rank: 2, badge: 'PREMIO DEMO', title: 'Medalla de Plata del Palco', detail: '300 Fichas Parley de demostración (PREMIO DEMO)' }),
-  Object.freeze({ rank: 3, badge: 'PREMIO DEMO', title: 'Medalla de Bronce de la Grada', detail: '150 Fichas Parley de demostración (PREMIO DEMO)' }),
-]);
+export const WEEKLY_PODIUM_DEMO_PRIZES = Object.freeze(
+  RANKING_REWARDS.slice(0, 3).map((r) => Object.freeze({
+    rank: r.from,
+    badge: r.badge,
+    title: r.title,
+    detail: r.detail,
+    fichas: r.fichas,
+    cosmetic: r.cosmetic,
+  })),
+);
 
 export const RANKING_DIVISIONS = Object.freeze([
   Object.freeze({ id: 'palco-vip', name: 'Palco VIP', maxRank: 3 }),
@@ -98,7 +105,8 @@ export function buildWeeklyBoard({
   const ranked = Object.freeze(rows.map((row, idx) => {
     const rank = idx + 1;
     const demoPrize = WEEKLY_PODIUM_DEMO_PRIZES[idx] ?? null;
-    return Object.freeze({ ...row, rank, demoPrize });
+    const reward = rankingReward(rank);
+    return Object.freeze({ ...row, rank, demoPrize, weeklyFichas: reward.fichas });
   }));
 
   const playerEntry = ranked.find((r) => r.isPlayer) ?? null;
@@ -121,5 +129,37 @@ export function buildWeeklyBoard({
     division,
     nextRival,
     pointsToNext,
+  });
+}
+
+/**
+ * Liquidación semanal de ranking al cerrar `weekKey` (D-39).
+ * Requiere no estar autoexcluido y haber participado en la semana (`hadActivity && playerPoints > 0` o `hadActivity`).
+ */
+export function weeklyRankingPayout({ weekKey, playerPoints = 0, optedOut = false, hadActivity = true } = {}) {
+  if (optedOut || !hadActivity) {
+    return Object.freeze({
+      weekKey,
+      eligible: false,
+      rank: null,
+      division: null,
+      fichas: 0,
+      demoPrize: false,
+      prize: null,
+      cosmetic: null,
+    });
+  }
+  const board = buildWeeklyBoard({ weekKey, playerPoints, optedOut: false });
+  const rank = board.playerRank;
+  const reward = rankingReward(rank);
+  return Object.freeze({
+    weekKey: board.weekKey,
+    eligible: true,
+    rank,
+    division: board.division,
+    fichas: reward.fichas,
+    demoPrize: reward.demoPrize,
+    prize: reward.demoPrize ? (WEEKLY_PODIUM_DEMO_PRIZES[rank - 1] ?? null) : null,
+    cosmetic: reward.cosmetic,
   });
 }

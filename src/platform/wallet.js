@@ -6,7 +6,7 @@ import { isUnlocked } from './features.js';
 import { ECONOMY, canRecharge as rulesCanRecharge, applyRecharge, multiplierPayout } from '../rules/economy.js';
 
 /** Fuentes de ingreso. Solo 'round' (premios de ronda y sobres) suma puntos de ranking (BALANCE §5), y solo con el ranking desbloqueado. */
-export const CREDIT_SOURCES = Object.freeze(['round', 'bonus', 'mission', 'levelUp', 'star', 'recharge']);
+export const CREDIT_SOURCES = Object.freeze(['round', 'bonus', 'mission', 'levelUp', 'star', 'recharge', 'ranking']);
 
 const checkAmount = (n) => {
   if (!Number.isFinite(n) || n < 0) throw new RangeError('La cantidad de fichas debe ser un número ≥ 0');

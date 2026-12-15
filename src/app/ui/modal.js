@@ -74,16 +74,18 @@ export function openModal({ title, titleClass = '', body = null, actions = [], d
       if (a.close !== false && keep !== false) close('action');
     },
   }, a.label));
+  const header = h('div', { class: 'modal__cabecera' },
+    h('h2', { id: titleId, class: `modal__titulo ${titleClass}` }, title),
+    dismissible ? h('button', { type: 'button', class: 'btn btn--icono btn--fantasma modal__cerrar', 'aria-label': 'Cerrar', onclick: () => close('x') }, h('span', { 'aria-hidden': 'true', style: { 'font-size': '1.4rem', 'line-height': '1' } }, '×')) : null);
   const dialog = h('div', {
-    class: `modal${tone ? ` modal--${tone}` : ''}`,
+    class: `modal${tone ? ` modal--${tone}` : ''}${dismissible ? ' modal--cerrable' : ''}`,
     role: 'dialog',
     'aria-modal': 'true',
     'aria-labelledby': titleId,
     tabindex: '-1',
   },
-  dismissible ? h('button', { type: 'button', class: 'btn btn--icono btn--fantasma modal__cerrar', 'aria-label': 'Cerrar', onclick: () => close('x') }, h('span', { 'aria-hidden': 'true', style: { 'font-size': '1.4rem', 'line-height': '1' } }, '×')) : null,
   before,
-  h('h2', { id: titleId, class: `modal__titulo ${titleClass}` }, title),
+  header,
   body ? h('div', { class: 'modal__cuerpo' }, body) : null,
   buttons.length ? h('div', { class: `modal__acciones${pair ? ' modal__acciones--par' : ''}` }, buttons) : null);
   const wrap = h('div', { class: 'modal-fondo', onclick: (e) => { if (e.target === wrap && dismissible) close('fondo'); } }, dialog);
@@ -97,8 +99,19 @@ export function openModal({ title, titleClass = '', body = null, actions = [], d
   return entry;
 }
 
-/** Confirmación con dos botones del mismo tamaño. Resuelve true/false. */
-export function confirmModal({ title, body, yes, no = 'Cancelar', yesVariant = 'btn--primario', noVariant = 'btn--revancha', focusNo = true }) {
+/** Confirmación con dos botones del mismo tamaño. Resuelve true/false (o los valores configurados). */
+export function confirmModal({
+  title,
+  body,
+  yes,
+  no = 'Cancelar',
+  yesVariant = 'btn--primario',
+  noVariant = 'btn--revancha',
+  focusNo = true,
+  yesValue = true,
+  noValue = false,
+  cancelValue = false,
+}) {
   return new Promise((resolve) => {
     let answered = false;
     openModal({
@@ -106,10 +119,10 @@ export function confirmModal({ title, body, yes, no = 'Cancelar', yesVariant = '
       body,
       pair: true,
       actions: [
-        { label: no, variant: noVariant, autofocus: focusNo, onClick: () => { answered = true; resolve(false); } },
-        { label: yes, variant: yesVariant, autofocus: !focusNo, onClick: () => { answered = true; resolve(true); } },
+        { label: no, variant: noVariant, autofocus: focusNo, onClick: () => { answered = true; resolve(noValue); } },
+        { label: yes, variant: yesVariant, autofocus: !focusNo, onClick: () => { answered = true; resolve(yesValue); } },
       ],
-      onClose: () => { if (!answered) resolve(false); },
+      onClose: () => { if (!answered) resolve(cancelValue); },
     });
   });
 }

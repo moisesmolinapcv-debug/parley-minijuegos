@@ -11,6 +11,7 @@ import { createChildRng } from '../../../rules/rng.js';
 import {
   OUTS_PER_ROUND, HIT_BAND_MS, CONTACT_BAND_MS, FOUL_BAND_MS, STREAK_BONUS_FT,
   PITCH_TYPES, PITCH_ORDER, pickPitch, swingOutcome, createDerbyRound, applySwing,
+  showSweetSpotFlash,
 } from '../../../rules/derby.js';
 import { derbyRoundResult, derbyEnvelopeReward, ENVELOPE_LABEL } from '../../../rules/derby-result.js';
 import {
@@ -24,7 +25,7 @@ export {
   newSeed, isSeed, safeStorage, sha256Hex, sha256HexSync,
   DERBY_LEVELS, DERBY_TIERS, DERBY_PRACTICE, PITCH_TYPES, PITCH_ORDER,
   OUTS_PER_ROUND, ECONOMY, ENVELOPE_PRIZES, ENVELOPE_DUPLICATE_XP, ENVELOPE_LABEL,
-  timingFeedback,
+  timingFeedback, showSweetSpotFlash,
 };
 
 export const GAME_ID = 'derby-de-jonrones';
@@ -474,4 +475,40 @@ export function saveBestDistance(storage, level, ft) {
     return { best: ft, isRecord: true };
   }
   return { best: prev, isRecord: false };
+}
+
+// --- Recuperación al montar y reglas de pausa/teclado (BUG-04, BUG-05) -------------------------
+
+/**
+ * Decide qué hacer al montar Derby según el registro guardado (DG-02 / BUG-05).
+ * Preserva las rondas terminadas que todavía tienen un sobre sorpresa pendiente por abrir.
+ */
+export function mountRecoveryAction(saved) {
+  if (!saved || !saved.charged) return { action: 'card', clear: Boolean(saved) };
+  const v = view(saved);
+  if (!v.over) return { action: 'resume', clear: false };
+  if (!saved.settled || v.canOpenEnvelope) return { action: 'results', clear: false };
+  return { action: 'card', clear: true };
+}
+
+/** Devuelve true cuando un cambio de visibilidad debe pausar el juego activo y mostrar el modal. */
+export function shouldPauseOnVisibility({ visibilityState, screen, phase, modalOpen }) {
+  return visibilityState === 'hidden' && screen === 'play' && phase !== 'paused' && !modalOpen;
+}
+
+/** Resuelve la acción de teclado global del Derby (capture phase, BUG-04, BUG-10). */
+export function resolvePlayKeyAction({
+  key, screen, modalOpen, interactiveTarget = false,
+  altKey = false, ctrlKey = false, metaKey = false,
+}) {
+  if (altKey || ctrlKey || metaKey) return null;
+  if (modalOpen) return key === 'Escape' ? 'dismiss-modal' : null;
+  if (key === 'i' || key === 'I') return 'info';
+  if (screen === 'play') {
+    if ((key === ' ' || key === 'Enter') && !interactiveTarget) return 'swing';
+    if (key === 'Escape' || key === 'p' || key === 'P') return 'pause';
+  } else if (screen === 'results' && (key === 'r' || key === 'R')) {
+    return 'rematch';
+  }
+  return null;
 }

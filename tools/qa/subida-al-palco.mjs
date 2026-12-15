@@ -9,12 +9,12 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchChrome, waitForHttp } from './cdp.mjs';
-import { pageAudit } from './page-audit.mjs';
+import { pageAudit, collectAuditIssues } from './page-audit.mjs';
 import { defaultState } from '../../src/platform/state.js';
 import { ECONOMY, towersPayout, newStarRewards } from '../../src/rules/economy.js';
 import { towersStarsReached } from '../../src/rules/towers-result.js';
 import { practiceDisplayFichas } from '../../src/rules/towers-practice.js';
-import { towerFromSeed, levelConfig, STORAGE_KEYS } from '../../src/app/games/subida-al-palco/logic.js';
+import { towerFromSeed, levelConfig, entryFor, STORAGE_KEYS } from '../../src/app/games/subida-al-palco/logic.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'tools', 'qa', 'out', 'sap'));
@@ -145,11 +145,7 @@ async function main() {
 
   async function auditNow(w, name) {
     const a = await evaluate(`(${pageAudit.toString()})({ minFont: 16 })`);
-    const issues = [];
-    if (a.horizontalScroll) issues.push(`scroll horizontal (${a.scrollWidth}px)`);
-    if (a.smallText.length) issues.push(`texto < 16px: ${a.smallText.slice(0, 3).join(' | ')}`);
-    if (a.smallTargets.length) issues.push(`objetivos < 44px: ${a.smallTargets.slice(0, 4).join(' | ')}`);
-    if (a.lowContrast?.length) issues.push(`contraste: ${a.lowContrast.slice(0, 3).join(' | ')}`);
+    const issues = collectAuditIssues(a);
     check(issues.length === 0, `${name} (${w}px): auditoría de accesibilidad${issues.length ? ` → ${issues.join(' ; ')}` : ''}`);
   }
 
@@ -175,6 +171,10 @@ async function main() {
     check(r.minSeat >= 44, `${name} (${w} px): puestos de ${r.minSeat} px (≥ 44), ${r.n} por piso`);
     check(r.full, `${name} (${w} px): la torre completa se ve sin desplazarse`);
   }
+
+  const E1 = entryFor(1);
+  const cfg1 = levelConfig(1);
+  const star1 = newStarRewards(E1, 0, 1).fichas;
 
   for (const [w, hgt] of VIEWPORTS) {
     log(`\n================ ${w}×${hgt} ================`);
@@ -254,41 +254,41 @@ async function main() {
     // ---------------- 2. TORRE 1 CON COBRO ----------------
     log('\n== 2. Torre 1 con cobro ==');
     const tarjeta = await text('.zs-tarjeta');
-    check(tarjeta.includes('Estadio La Cotufera · Torre 1') && tarjeta.includes('1 ujier por piso') && tarjeta.includes('Bandera: piso 1') && tarjeta.includes('¡Nuevo tramo!') && tarjeta.includes('Llega a la bandera y pasas la torre.'), `tarjeta de la torre: "${tarjeta.slice(0, 150)}"`);
+    check(tarjeta.includes('Estadio La Cotufera · Torre 1') && tarjeta.includes('1 ujier por piso') && tarjeta.includes(`Bandera: piso ${cfg1.goalFloor}`) && tarjeta.includes('¡Nuevo tramo!') && tarjeta.includes('Llega a la bandera y pasas la torre.'), `tarjeta de la torre: "${tarjeta.slice(0, 150)}"`);
     check(await evaluate(`document.querySelectorAll('.zs-tarjeta__datos li').length <= 3`), 'la tarjeta tiene 3 datos como máximo');
-    check(await hasBtn("¡Pa' arriba! · 20 fichas"), `botón "¡Pa' arriba! · 20 fichas"`);
+    check(await hasBtn(`¡Pa' arriba! · ${E1} fichas`), `botón "¡Pa' arriba! · ${E1} fichas"`);
     await mainClean('Tarjeta');
     if (w === 360) await shot('tarjeta-360');
     await auditNow(w, 'Tarjeta');
-    await clickBtn("¡Pa' arriba! · 20 fichas");
+    await clickBtn(`¡Pa' arriba! · ${E1} fichas`);
     check(await screenIs('.sp-marco'), 'la ronda empieza');
     let rec = await record();
     check(!!rec && rec.charged === true && rec.commit?.length === 64, 'ronda guardada con huella SHA-256 de 64 caracteres');
     check((await text('.sp-tablero')).includes('Ronda verificable'), 'antes del primer piso se ve "Ronda verificable" con la huella');
     st = await stored();
-    check(st.wallet.balance === ECONOMY.startingBalance - 20 && st.stats.rounds === 1, `entrada cobrada: saldo ${st.wallet.balance} (1000 − 20), rondas ${st.stats.rounds}`);
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 && st.stats.rounds === 1, `entrada cobrada: saldo ${st.wallet.balance} (1000 − ${E1}), rondas ${st.stats.rounds}`);
     check(await evaluate(`document.querySelector('.zs-root .chip-fichas') === null`), 'el saldo no se ve durante la ronda');
     check(await evaluate(`document.querySelector('.topbar .chip-fichas').offsetParent === null`), 'la cabecera de la plataforma tampoco muestra el saldo durante la ronda');
-    check((await text('.zs-datos')).includes('Elige un puesto para subir') && (await text('.zs-datos')).includes('Piso 0 de 1'), 'dato 1 y barra al empezar');
+    check((await text('.zs-datos')).includes('Elige un puesto para subir') && (await text('.zs-datos')).includes(`Piso 0 de ${cfg1.goalFloor}`), 'dato 1 y barra al empezar');
     await fitCheck(w, 'Ronda (inicio)');
     await auditNow(w, 'Ronda (inicio)');
     // elegir un piso que no es el activo no hace nada (rebote)
     await pick(3, 0, 200);
     check((await record()).picks.length === 0, 'tocar un piso que no es el activo se ignora');
     await pick(1, freeOf(rec, 1));
-    const cfg1 = levelConfig(1);
-    check((await text('.zs-premio')).includes(`${towersPayout(20, 1, 4, 1)} fichas`), `"Si cobras ahora: ${towersPayout(20, 1, 4, 1)} fichas"`);
-    check((await text('.zs-datos')).includes('Torre superada') && (await text('.zs-datos')).includes('Siguiente estrella: piso 1 de 3'), 'bandera: "Torre superada" y "Siguiente estrella: piso 1 de 3"');
-    check(!(await text('.zs-root')).includes('Ronda verificable'), 'tras el primer piso la huella ya no estorba');
-    check(await evaluate(`document.querySelector('.zs-acciones .btn--cobrar') !== null`) && await hasBtn('Seguir subiendo'), 'Cobrar pasa a ser el principal, con "Seguir subiendo"');
+    check((await text('.zs-premio')).includes(`${towersPayout(E1, 1, 4, 1)} fichas`), `"Si cobras ahora: ${towersPayout(E1, 1, 4, 1)} fichas"`);
+    await pick(2, freeOf(rec, 2));
+    check((await text('.zs-datos')).includes('Torre superada') && (await text('.zs-datos')).includes(`Siguiente estrella: piso 2 de ${cfg1.star2Floor}`), `bandera (piso ${cfg1.goalFloor}): "Torre superada" y "Siguiente estrella: piso 2 de ${cfg1.star2Floor}"`);
+    check(!(await text('.zs-root')).includes('Ronda verificable'), 'tras subir la huella ya no estorba');
+    check(await evaluate(`document.querySelector('.zs-acciones .btn--cobrar') !== null`), 'Cobrar pasa a ser el principal');
     st = await stored();
-    check(st.games.towers.stars[1] === 1 && st.games.towers.level === 2, 'META ASEGURADA: la torre quedó superada al llegar a la bandera (1★, Torre 2 abierta)');
-    check(st.wallet.balance === 980 + newStarRewards(20, 0, 1).fichas, `la estrella nueva ya pagó su premio: saldo ${st.wallet.balance}`);
+    check(st.games.towers.stars[1] === 1 && st.games.towers.level === 2, 'META ASEGURADA (Torre 1): la torre quedó superada al llegar a la bandera (1★, Torre 2 abierta)');
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 + star1, `la estrella nueva ya pagó su premio: saldo ${st.wallet.balance}`);
     await mainClean('Ronda (bandera)');
     await fitCheck(w, 'Ronda (bandera)');
     if (w === 360) await shot('bandera-360');
     await auditNow(w, 'Ronda (bandera)');
-    await pick(2, freeOf(rec, 2));
+    await pick(3, freeOf(rec, 3));
     // ℹ Probabilidades
     await clickBtn('Probabilidades');
     check(await screenIs('.zs-modal'), 'se abre el panel ℹ Probabilidades');
@@ -303,15 +303,15 @@ async function main() {
     await clickBtn('Cobrar');
     check(await screenIs('.zs-resultados'), 'al cobrar aparecen los Resultados');
     await sleep(900);
-    const stars2 = towersStarsReached(cfg1, 2);
-    const pay = towersPayout(20, 2, 4, 1);
+    const stars3 = towersStarsReached(cfg1, 3);
+    const pay = towersPayout(E1, 3, 4, 1);
     st = await stored();
-    check(st.wallet.balance === 980 + newStarRewards(20, 0, stars2).fichas + pay, `cuenta de fichas: 1000 − 20 + ${pay} (cobro) + ${newStarRewards(20, 0, stars2).fichas} (estrellas) = ${st.wallet.balance}`);
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 + newStarRewards(E1, 0, stars3).fichas + pay, `cuenta de fichas: 1000 − ${E1} + ${pay} (cobro) + ${newStarRewards(E1, 0, stars3).fichas} (estrellas) = ${st.wallet.balance}`);
     check(st.xp.total >= ECONOMY.xp.perAttempt + ECONOMY.xp.perPass, `XP por ronda y por torre superada (${st.xp.total})`);
     const res = await text('.zs-resultados');
     check(res.includes("pa'l bolsillo") && res.includes('Torre superada'), 'resultado: cobró y superó la torre');
     await mainClean('Resultados');
-    check(await hasBtn('Siguiente torre') && await hasBtn('Revancha · 20 fichas') && await hasBtn('Mapa') && await hasBtn('Probabilidades') && await hasBtn('Ver detalle'), 'Resultados: Siguiente torre (principal), Revancha, Mapa, ℹ y Ver detalle');
+    check(await hasBtn('Siguiente torre') && await hasBtn(`Revancha · ${E1} fichas`) && await hasBtn('Mapa') && await hasBtn('Probabilidades') && await hasBtn('Ver detalle'), 'Resultados: Siguiente torre (principal), Revancha, Mapa, ℹ y Ver detalle');
     check(await evaluate(`document.querySelector('.zs-resultados .btn--primario')?.textContent.includes('Siguiente torre')`), '"Siguiente torre" es el botón principal');
     if (w < 400) {
       const fold = await evaluate(`(() => { const b = document.querySelector('.zs-resultados [data-fk="principal"]').getBoundingClientRect(); return { bottom: Math.round(b.bottom), top: Math.round(b.top), ih: innerHeight }; })()`);
@@ -331,7 +331,7 @@ async function main() {
     // "Siguiente torre"
     await clickBtn('Siguiente torre');
     check(await screenIs('.zs-tarjeta') && (await text('.zs-tarjeta')).includes('Torre 2') && (await record()) === null, '"Siguiente torre" abre la tarjeta de la Torre 2 y borra la ronda guardada');
-    check(await hasBtn("¡Pa' arriba! · 20 fichas"), 'Torre 2: botón con la entrada del estadio, sin cobrar nada al llegar');
+    check(await hasBtn(`¡Pa' arriba! · ${E1} fichas`), 'Torre 2: botón con la entrada del estadio, sin cobrar nada al llegar');
     check((await balance()) === st.wallet.balance, 'llegar a la tarjeta no cobra nada');
     await clickBtn('Mapa');
     check(await screenIs('.zs-mapa'), 'el mapa se abre');
@@ -342,18 +342,17 @@ async function main() {
     if (w === 360) await shot('mapa-360');
     await auditNow(w, 'Mapa');
 
-    // ---------------- 3. UJIER DESPUÉS DE LA BANDERA ----------------
-    log('\n== 3. Ujier después de la bandera: la torre queda superada ==');
+    // ---------------- 3. UJIER DESPUÉS DE LA BANDERA (Torre 1: D-36 conserva torre) ----------------
+    log('\n== 3. Ujier después de la bandera en Torre 1: la torre queda superada ==');
     await open(adult((x) => { x.games.towers.tutorialDone = true; }));
-    check(await screenIs('.zs-mapa'), 'con la práctica hecha, entra al mapa');
-    await clickBtn('Jugar Torre 1');
-    await clickBtn("¡Pa' arriba! · 20 fichas");
+    check(await screenIs('.zs-tarjeta'), 'con la práctica hecha, entra directo a la tarjeta de la torre activa (D-36/M4)');
+    await clickBtn(`¡Pa' arriba! · ${E1} fichas`);
     await screenIs('.sp-marco');
     rec = await record();
     await pick(1, freeOf(rec, 1));
-    st = await stored();
-    check(st.games.towers.stars[1] === 1 && st.wallet.balance === 980 + newStarRewards(20, 0, 1).fichas, 'bandera alcanzada: torre superada y estrella pagada');
     await pick(2, freeOf(rec, 2));
+    st = await stored();
+    check(st.games.towers.stars[1] === 1 && st.wallet.balance === ECONOMY.startingBalance - E1 + star1, 'bandera alcanzada en Torre 1: torre superada y estrella pagada');
     await pick(3, trapOf(rec, 3), 100);
     check(await waitFor(`!!document.querySelector('.sp-puesto--ujier-bajo')`, 1500), 'el ujier te baja: su puesto muestra al ujier');
     check(await screenIs('.zs-resultados'), 'tras el ujier aparecen los Resultados');
@@ -362,23 +361,23 @@ async function main() {
     const res2 = await text('.zs-resultados');
     check(res2.includes('La torre ya es tuya; las fichas de esta ronda, no.'), 'texto: "¡Ujier! La torre ya es tuya; las fichas de esta ronda, no."');
     check(!/casi|a un piso|estabas a/i.test(res2), 'sin "¡casi!" ni "estabas a un piso"');
-    check(await evaluate(`document.querySelector('.zs-resultados .btn--primario')?.textContent.includes('Siguiente torre')`), 'torre superada con ujier: "Siguiente torre" es el principal');
-    const stars3 = towersStarsReached(cfg1, 2);
+    check(await evaluate(`document.querySelector('.zs-resultados .btn--primario')?.textContent.includes('Siguiente torre')`), 'torre superada con ujier en Torre 1: "Siguiente torre" es el principal');
+    const starsU = towersStarsReached(cfg1, 2);
     st = await stored();
-    check(st.games.towers.stars[1] === stars3 && st.games.towers.level === 2, `la torre y las estrellas se conservan tras el ujier (${st.games.towers.stars[1]}★, Torre 2 abierta)`);
-    check(st.wallet.balance === 980 + newStarRewards(20, 0, stars3).fichas, `se pierden las fichas de la ronda y se paga el premio de las estrellas nuevas: saldo ${st.wallet.balance}`);
-    check(st.xp.total >= ECONOMY.xp.perAttempt + ECONOMY.xp.perPass, 'XP por ronda y por torre superada también con ujier');
+    check(st.games.towers.stars[1] === starsU && st.games.towers.level === 2, `la torre y las estrellas se conservan tras el ujier en Torre 1 (${st.games.towers.stars[1]}★, Torre 2 abierta)`);
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 + newStarRewards(E1, 0, starsU).fichas, `se pierden las fichas de la ronda y se paga el premio de la estrella nueva: saldo ${st.wallet.balance}`);
+    check(st.xp.total >= ECONOMY.xp.perAttempt + ECONOMY.xp.perPass, 'XP por ronda y por torre superada también con ujier en Torre 1');
     await mainClean('Resultados (ujier)');
     if (w === 360) { await shot('ujier-360'); }
     const balRes = await balance();
     await reload();
     check((await balance()) === balRes && await screenIs('.zs-resultados'), 'recargar en Resultados no vuelve a pagar');
 
-    // ---------------- 4. RECARGA A MITAD DE RONDA ----------------
-    log('\n== 4. Recarga a mitad de ronda (misma torre y mismo piso) ==');
+    // ---------------- 4. RECARGA A MITAD DE RONDA + D-36 EN TORRE 2 ----------------
+    log('\n== 4. Recarga a mitad de ronda (misma torre y mismo piso) y D-36 en Torre 2 ==');
     await clickBtn('Siguiente torre');
     await screenIs('.zs-tarjeta');
-    await clickBtn("¡Pa' arriba! · 20 fichas");
+    await clickBtn(`¡Pa' arriba! · ${E1} fichas`);
     await screenIs('.sp-marco');
     rec = await record();
     check(rec.level === 2, 'la ronda es de la Torre 2');
@@ -395,18 +394,20 @@ async function main() {
     check((await balance()) === balBefore, `recargar no cobra otra entrada (saldo ${balBefore})`);
     check(await evaluate(`document.querySelector('.topbar .chip-fichas').offsetParent === null`), 'la ronda reanudada (ctx.round.resume) mantiene oculto el saldo de la cabecera');
     check((await stored()).stats.rounds === roundsBefore, 'la ronda reanudada no se cuenta otra vez');
-    check((await text('.zs-premio')).includes(`${towersPayout(20, 1, cfg2.width, cfg2.traps)} fichas`), 'el premio vigente se recupera');
+    check((await text('.zs-premio')).includes(`${towersPayout(E1, 1, cfg2.width, cfg2.traps)} fichas`), 'el premio vigente se recupera');
     await pick(2, trapOf(rec, 2), 100);
     check(await screenIs('.zs-resultados'), 'seguir tras recargar: el ujier de la semilla está donde tocaba');
     await sleep(500);
     const sel = await evaluate(`[...document.querySelectorAll('.zs-resultados .sp-piso')].reverse().map((p) => [...p.querySelectorAll('.sp-puesto')].findIndex((b) => /ujier/.test(b.getAttribute('aria-label'))))`);
     check(sel[1] === trapOf(rec, 2) && sel[0] === trapOf(rec, 1), `los ujieres revelados coinciden con la semilla (pisos 1 y 2: puestos ${sel[0] + 1} y ${sel[1] + 1})`);
     const stN = await stored();
-    check(stN.wallet.balance === balBefore && towersStarsReached(cfg2, 1) >= 1, `fichas: ${balBefore} (la estrella de la bandera ya se pagó; el ujier no quita nada más) = ${stN.wallet.balance}`);
+    check(stN.wallet.balance === balBefore && !stN.games.towers.stars[2], `D-36 Torre 2: caer con el ujier antes de cobrar pierde la ronda (sin estrellas, saldo ${stN.wallet.balance})`);
 
     // ---------------- 5. TECLADO ----------------
     log('\n== 5. Teclado ==');
     await open(adult((x) => { x.games.towers.tutorialDone = true; }));
+    await screenIs('.zs-tarjeta');
+    await clickBtn('Mapa');
     await screenIs('[data-fk="jugar"]');
     await evaluate(`document.querySelector('[data-fk="jugar"]').focus(); true`);
     await key('Enter', 'Enter', 13);
@@ -456,13 +457,13 @@ async function main() {
     check(await screenIs('.zs-resultados'), 'C cobra');
     await sleep(700);
     st = await stored();
-    const payK = towersPayout(20, 3, 4, 1);
+    const payK = towersPayout(E1, 3, 4, 1);
     const starsK = towersStarsReached(cfg1, 3);
-    check(st.wallet.balance === 980 + newStarRewards(20, 0, starsK).fichas + payK, `cuenta: 1000 − 20 + ${payK} + estrellas = ${st.wallet.balance}`);
+    check(st.wallet.balance === ECONOMY.startingBalance - E1 + newStarRewards(E1, 0, starsK).fichas + payK, `cuenta: 1000 − ${E1} + ${payK} + estrellas = ${st.wallet.balance}`);
     check((await evaluate(`document.activeElement?.textContent`)).includes('Siguiente torre'), 'el foco está en el botón principal "Siguiente torre"');
     await key('r', 'KeyR', 82, true);
     check(await screenIs('.sp-marco') && !(await text('.zs-root')).includes('Resultados'), 'R en Resultados hace la Revancha');
-    check((await balance()) === st.wallet.balance - 20, 'la Revancha cobra su entrada (20 fichas)');
+    check((await balance()) === st.wallet.balance - E1, `la Revancha cobra su entrada (${E1} fichas)`);
     const rec3 = await record();
     check(rec3.seed !== rec.seed, 'la Revancha usa una semilla nueva');
     await key('i', 'KeyI', 73, true);

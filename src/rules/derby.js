@@ -6,7 +6,7 @@
 // El azar solo elige qué lanzamiento viene (tabla de pesos publicada por nivel).
 // Nada depende del historial, de la racha ni del saldo del jugador.
 
-export const OUTS_PER_ROUND = 5; // D-15: rondas de 5 outs
+export const OUTS_PER_ROUND = 4; // D-37: rondas de 4 outs (sustituye 5 outs de D-15)
 export const HIT_BAND_MS = 45; // fuera de la ventana perfecta: línea (hit) hasta +45 ms
 export const CONTACT_BAND_MS = 60; // luego: rolata (adelantado) o elevado (tarde) hasta +60 ms más
 export const FOUL_BAND_MS = 60; // luego: foul (contacto malo) hasta +60 ms más; fuera de todo → abanicada
@@ -29,6 +29,14 @@ export const PITCH_TYPES = Object.freeze({
 });
 
 export const PITCH_ORDER = Object.freeze(['recta', 'cambio', 'curva', 'slider', 'splitter']);
+
+/**
+ * D-37: el destello guía de punto dulce en el anillo solo se muestra en Práctica y en el Nivel 1.
+ * `levelIndex` es 1-based (1..30).
+ */
+export function showSweetSpotFlash(levelIndex, isPractice = false) {
+  return Boolean(isPractice) || levelIndex === 1;
+}
 
 /** Tiempo de vuelo del lanzamiento (ms) desde que se suelta hasta el plato. */
 export function flightTimeMs(mph) {

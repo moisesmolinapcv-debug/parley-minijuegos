@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pacingProblems, ROLE_LABELS, DERBY_LEVELS } from '../../src/rules/levels.js';
+import { pacingProblems, ROLE_LABELS, DERBY_LEVELS, hasSecuredTarget } from '../../src/rules/levels.js';
 import { totalXpToReach, ECONOMY, RANKS, RANKING, envelopeExpectedEntryMultiple } from '../../src/rules/economy.js';
 import { multiplier } from '../../src/rules/mines.js';
 import { floorMultiplier } from '../../src/rules/towers.js';
@@ -54,21 +54,31 @@ check('Subida al Palco: simulado = p^F (±0,5 pp) en los 25 niveles', towers.eve
 const derbyAll = PROFILE_ORDER.flatMap((p) => derby.byProfile[p]);
 check('Derby: simulado = modelo de binomial negativa (±0,5 pp) en 30 niveles × 3 perfiles', derbyAll.every((r) => r.withinTolerance), `máx. |dif| = ${maxAbs(derbyAll)} pp`);
 
-// El ritmo se comprueba sobre la curva SIMULADA (el N1 de Towers con la misma tolerancia de ±0,5 pp).
+// El ritmo se comprueba sobre la curva SIMULADA (D-36/D-37: N1 en 55–65 % ± tolerancia).
 const pacing = [
-  ['Zona de Strike', pacingProblems(mines.map((r) => r.simPass))],
-  ['Subida al Palco (N1 ≥ 75 %, máximo posible con la tabla 6.2)', pacingProblems(towers.map((r) => r.simPass), { teachMin: 0.75 - TOLERANCE_PP / 100 })],
-  ['Derby, perfil promedio', pacingProblems(derby.byProfile.promedio.map((r) => r.simPass))],
+  ['Zona de Strike', pacingProblems(mines.map((r) => r.simPass), { teachMin: 0.55 - TOLERANCE_PP / 100, teachMax: 0.65 + TOLERANCE_PP / 100 })],
+  ['Subida al Palco', pacingProblems(towers.map((r) => r.simPass), { teachMin: 0.55 - TOLERANCE_PP / 100, teachMax: 0.65 + TOLERANCE_PP / 100 })],
+  ['Derby, perfil promedio', pacingProblems(derby.byProfile.promedio.map((r) => r.simPass), { teachMin: 0.55 - TOLERANCE_PP / 100, teachMax: 0.65 + TOLERANCE_PP / 100 })],
 ];
 for (const [name, problems] of pacing) check(`Ritmo en dientes de sierra — ${name}`, problems.length === 0, problems.join('; '));
+check('Zona de Strike (D-36): sin metas de 1 toque (goalPicks ≥ 2 en los 30 niveles)',
+  mines.every((r) => r.goalPicks >= 2), `mín. goalPicks = ${Math.min(...mines.map((r) => r.goalPicks))}`);
+check('Subida al Palco (D-36): sin torres Meta = Piso 1 (goalFloor ≥ 2 en los 25 niveles)',
+  towers.every((r) => r.goalFloor >= 2), `mín. goalFloor = ${Math.min(...towers.map((r) => r.goalFloor))}`);
 check('Derby: experto > promedio > novato en todos los niveles (la habilidad se premia)',
   derby.levels.every((l) => l.experto.simPass > l.promedio.simPass && l.promedio.simPass > l.novato.simPass));
-check('Derby: el novato supera el N1 con ≥ 85 %', derby.byProfile.novato[0].simPass >= 0.85, pct(derby.byProfile.novato[0].simPass));
+check('Derby (D-37): el perfil promedio supera el N1 en ~55–65 % y el experto no domina al 100 % en N1–N6',
+  derby.byProfile.promedio[0].simPass >= 0.545 && derby.byProfile.promedio[0].simPass <= 0.655
+  && derby.levels.slice(0, 6).every((l) => l.experto.simPass < 0.99),
+  `N1 prom ${pct(derby.byProfile.promedio[0].simPass)}; N1–N6 exp máx ${pct(Math.max(...derby.levels.slice(0, 6).map((l) => l.experto.simPass)))}`);
 
-// D-24 / D-26: estrellas por alcance (Zona de Strike).
-check('Zona de Strike (D-24): apuntando a la 3★, el nivel se supera con P(meta) (±0,5 pp) en los 30 niveles',
-  mines.every((r) => Math.abs(r.simPassAim3 - r.analyticPass) * 100 <= TOLERANCE_PP),
-  `máx. |dif| = ${num(Math.max(...mines.map((r) => Math.abs(r.simPassAim3 - r.analyticPass))) * 100, 3)} pp (antes de D-24: P(3★))`);
+// D-36: meta asegurada solo en N1; N2–N30 exigen cobrar para superar el nivel.
+check('Zona de Strike (D-36): apuntando a 3★, N1 pasa con P(meta) y N2–N30 exigen cobro P(3★) (±0,5 pp)',
+  mines.every((r) => {
+    const expected = hasSecuredTarget(r.level) ? r.analyticPass : r.analyticStar3;
+    return Math.abs(r.simPassAim3 - expected) * 100 <= TOLERANCE_PP;
+  }),
+  `máx. |dif| = ${num(Math.max(...mines.map((r) => Math.abs(r.simPassAim3 - (hasSecuredTarget(r.level) ? r.analyticPass : r.analyticStar3)))) * 100, 3)} pp`);
 const starDiffs = mines.flatMap((r) => r.effective.map((e) => Math.abs(e.simStarReturn - e.analyticStarReturn)));
 check('Zona de Strike (D-26): recompensa de estrellas por intento = P(estrella) × recompensa publicada (±0,01 × entrada) en 30 niveles × 3 objetivos',
   starDiffs.every((d) => d <= 0.01), `máx. |dif| = ${num(Math.max(...starDiffs), 4)} × entrada`);
@@ -102,8 +112,9 @@ check('Pago truncado: el retorno en fichas nunca supera al de la fórmula (Mines
   `retorno en fichas: Mines ${range(fichasMines)}; Towers ${range(fichasTowers)}`);
 check('Derby: retorno del perfil promedio (jonrones + sobres) entre 0,96 y 0,98', inBand(rtpDerby, 0.96, 0.98), range(rtpDerby));
 const secs = derby.byProfile.promedio.map((r) => r.avgSeconds);
-check('Derby: ronda del perfil promedio ≈ 25–40 s (tolerancia ±1 s)', inBand(secs, 24, 41),
+check('Derby (D-37): ronda de 4 outs del perfil promedio ≈ 17–27 s', inBand(secs, 16, 28),
   `${num(Math.min(...secs), 1)}–${num(Math.max(...secs), 1)} s con ${num(SECONDS_PER_OUT_PITCH, 1)} s por out y ${num(SECONDS_PER_HOME_RUN, 1)} s por jonrón`);
+check('Ranking (D-39): unificado a 16 rivales semanales', RANKING.rivals === 16, `${RANKING.rivals} rivales`);
 
 for (const e of economy) {
   check(`Economía ${e.name}: ningún jugador bloqueado sin poder jugar (${e.players} jugadores)`, e.blockedTotal === 0,

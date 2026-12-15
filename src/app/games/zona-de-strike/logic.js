@@ -13,13 +13,13 @@ import {
   GRID_SIZE, DEFAULT_FACTOR, generateBoard, startRound, revealCell, cashOut,
   multiplier, displayMultiplier, survivalProbability,
 } from '../../../rules/mines.js';
-import { minesRoundResult, minesStarsReached } from '../../../rules/mines-result.js';
+import { minesRoundResult, minesStarsReached, hasSecuredTarget } from '../../../rules/mines-result.js';
 import {
   MINES_PRACTICE, startPracticeRound, revealPracticeCell, cashOutPractice, practiceResult,
 } from '../../../rules/mines-practice.js';
 import { newSeed, isSeed, COMMIT_RE, safeStorage } from '../shared/utils.js';
 
-export { newSeed, isSeed, safeStorage };
+export { newSeed, isSeed, safeStorage, hasSecuredTarget };
 
 export const GAME_ID = 'zona-de-strike';
 export const RECORD_VERSION = 1;
@@ -110,7 +110,7 @@ export function view(record) {
   const strikes = practice ? MINES_PRACTICE.strikes : cfg.strikes;
   const goal = practice ? MINES_PRACTICE.goalPicks : cfg.goalPicks;
   const entry = practice ? practiceEntry() : record.entry;
-  const stars = practice ? 0 : minesStarsReached(cfg, picks);
+  const stars = practice ? 0 : (round.status === 'busted' && !hasSecuredTarget(record.level)) ? 0 : minesStarsReached(cfg, picks);
   const covered = GRID_SIZE - round.revealed.length;
   let strikeCells = [];
   if (over) strikeCells = practice ? (round.strikeCell === null ? [] : [round.strikeCell]) : [...round.board.strikes];

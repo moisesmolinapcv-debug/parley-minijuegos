@@ -12,13 +12,13 @@ export const ECONOMY = Object.freeze({
   // Tope de premio por ronda (publicado): evita que una cima de ×1.000.000 rompa el ranking.
   payoutCapFichas: 10000,
   entryCost: Object.freeze({
-    mines: Object.freeze({ novato: 20, 'doble-a': 40, 'triple-a': 60, 'grandes-ligas': 100 }),
-    towers: Object.freeze({ 1: 20, 2: 40, 3: 60, 4: 80, 5: 100 }), // por estadio
-    derby: Object.freeze({ novato: 20, 'doble-a': 40, 'triple-a': 60, 'grandes-ligas': 100 }),
+    mines: Object.freeze({ novato: 30, 'doble-a': 50, 'triple-a': 80, 'grandes-ligas': 100 }),
+    towers: Object.freeze({ 1: 30, 2: 50, 3: 70, 4: 90, 5: 100 }), // por estadio
+    derby: Object.freeze({ novato: 30, 'doble-a': 50, 'triple-a': 80, 'grandes-ligas': 100 }),
   }),
   // Derby: cada jonrón paga `homeRunValue` × entrada (valor fijo por nivel, tabla del Derby), con un
-  // tope de 1,5 × la entrada por ronda: la habilidad se premia, pero sin convertir el Derby en una granja.
-  derbyMaxPayoutMultiple: 1.5,
+  // tope de 2,0 × la entrada por ronda (D-37): la habilidad se premia sin convertir el Derby en granja.
+  derbyMaxPayoutMultiple: 2,
   // Recompensa por estrella NUEVA (la primera vez que se consigue en ese nivel), en múltiplos de la entrada.
   starReward: Object.freeze([
     Object.freeze({ star: 1, entryMultiple: 0.5, xp: 20 }),
@@ -320,15 +320,33 @@ export const COSMETICS = Object.freeze([
   Object.freeze({ id: 'avatar-casco', category: 'avatar', name: 'Avatar: casco de bateo', rarity: 'comun', price: 2000, inEnvelopes: true }),
   Object.freeze({ id: 'avatar-bigote', category: 'avatar', name: 'Avatar: bigote de pelotero', rarity: 'comun', price: 2500, inEnvelopes: true }),
   Object.freeze({ id: 'marco-azul-noche', category: 'marco', name: 'Marco azul noche', rarity: 'comun', price: 3000, inEnvelopes: true }),
-  Object.freeze({ id: 'swing-chispas', category: 'efecto-swing', name: 'Efecto de swing: chispas', rarity: 'comun', price: 3000, inEnvelopes: true }),
+  Object.freeze({ id: 'swing-chispas', game: 'derby', unlockLevel: 6, category: 'efecto-swing', name: 'Efecto de swing: chispas', rarity: 'comun', price: 3000, inEnvelopes: true }),
   Object.freeze({ id: 'marco-relampago', category: 'marco', name: 'Marco relámpago', rarity: 'raro', price: 6000, inEnvelopes: true }),
-  Object.freeze({ id: 'swing-fuego', category: 'efecto-swing', name: 'Efecto de swing: fuego', rarity: 'raro', price: 6000, inEnvelopes: true }),
-  Object.freeze({ id: 'torre-palco-vip', category: 'tema-torre', name: 'Tema de torre: palco VIP', rarity: 'raro', price: 8000, inEnvelopes: true }),
-  Object.freeze({ id: 'jonron-fuegos', category: 'celebracion', name: 'Celebración de jonrón: fuegos artificiales', rarity: 'raro', price: 10000, inEnvelopes: true }),
+  Object.freeze({ id: 'swing-fuego', game: 'derby', unlockLevel: 13, category: 'efecto-swing', name: 'Efecto de swing: fuego', rarity: 'raro', price: 6000, inEnvelopes: true }),
+  Object.freeze({ id: 'torre-palco-vip', game: 'towers', category: 'tema-torre', name: 'Tema de torre: palco VIP', rarity: 'raro', price: 8000, inEnvelopes: true }),
+  Object.freeze({ id: 'jonron-fuegos', game: 'derby', unlockLevel: 21, category: 'celebracion', name: 'Celebración de jonrón: fuegos artificiales', rarity: 'raro', price: 10000, inEnvelopes: true }),
+  Object.freeze({ id: 'bate-estelar', game: 'derby', unlockLevel: 30, category: 'bate', name: 'Bate Estelar de Leyenda', rarity: 'leyenda', price: null, inEnvelopes: false }),
   Object.freeze({ id: 'marco-leyenda', category: 'marco', name: 'Marco Leyenda', rarity: 'leyenda', price: 20000, inEnvelopes: false }),
   // Solo se obtiene ganando el ranking semanal (no está a la venta):
   Object.freeze({ id: 'marco-campeon-semanal', category: 'marco', name: 'Marco campeón semanal', rarity: 'leyenda', price: null, inEnvelopes: false }),
 ]);
+
+/** Cosméticos propios del Derby de Jonrones y sus hitos de desbloqueo (D-39). */
+export const DERBY_COSMETICS = Object.freeze(COSMETICS.filter((c) => c.game === 'derby'));
+
+export const DERBY_COSMETIC_UNLOCKS = Object.freeze(
+  DERBY_COSMETICS.map((c) => Object.freeze({ id: c.id, level: c.unlockLevel, inEnvelopes: c.inEnvelopes, category: c.category, name: c.name })),
+);
+
+export function cosmeticById(id) {
+  return COSMETICS.find((c) => c.id === id) ?? null;
+}
+
+/** IDs de cosméticos del Derby desbloqueados al haber superado hasta `highestClearedLevel`. */
+export function derbyCosmeticUnlocksForLevel(highestClearedLevel = 0) {
+  if (!Number.isInteger(highestClearedLevel) || highestClearedLevel < 1) return [];
+  return DERBY_COSMETIC_UNLOCKS.filter((u) => u.level <= highestClearedLevel).map((u) => u.id);
+}
 
 /** Compra un cosmético: descuenta su precio si hay saldo y aún no lo tienes. */
 export function buyCosmetic(balance, owned, cosmeticId) {
@@ -363,14 +381,14 @@ export function redeemDemoPrize(balance, prizeId) {
 /**
  * Puntos de ranking = suma de los premios de ronda de la semana (cobros y jonrones + fichas de
  * sobres), SIN restar las entradas. No cuentan bono diario, racha, misiones, estrellas ni recargas.
- * Los 49 rivales son ficticios y sus curvas son FIJAS: se generan con la semilla
- * 'ranking:<semana ISO>' y no reaccionan a lo que haga el jugador.
+ * D-39: unificado a 16 rivales ficticios cuyas curvas son FIJAS (semilla 'ranking:<semana ISO>')
+ * y nunca reaccionan a lo que haga el jugador.
  */
 export const RANKING = Object.freeze({
-  rivals: 49,
-  pointsMedian: 7000, // puntos semanales del rival mediano
+  rivals: 16,
+  pointsMedian: 4500, // puntos semanales del rival mediano
   pointsSigma: 0.9, // dispersión log-normal de los totales semanales
-  minPoints: 300,
+  minPoints: 250,
   dailyShareMin: 0.5, // peso de cada día de la semana: uniforme en [0,5; 1,5)
 });
 
@@ -378,11 +396,12 @@ const RIVAL_NAMES = Object.freeze(['Zurdo', 'Cañonero', 'Toletero', 'Jonronero'
   'Campocorto', 'Abridor', 'Cerrador', 'Relevista', 'Pelotero', 'Fildeador', 'Bateador', 'Antesalista', 'Inicialista']);
 
 export const RANKING_REWARDS = Object.freeze([
-  Object.freeze({ from: 1, to: 1, fichas: 1500, demoPrize: true, cosmetic: 'marco-campeon-semanal' }),
-  Object.freeze({ from: 2, to: 3, fichas: 800, demoPrize: false, cosmetic: null }),
-  Object.freeze({ from: 4, to: 10, fichas: 400, demoPrize: false, cosmetic: null }),
-  Object.freeze({ from: 11, to: 25, fichas: 150, demoPrize: false, cosmetic: null }),
-  Object.freeze({ from: 26, to: 50, fichas: 50, demoPrize: false, cosmetic: null }),
+  Object.freeze({ from: 1, to: 1, fichas: 600, demoPrize: true, badge: 'PREMIO DEMO', title: 'Trofeo Estelar Semanal', detail: 'Insignia de campeón + 600 Fichas Parley (PREMIO DEMO)', cosmetic: 'marco-campeon-semanal' }),
+  Object.freeze({ from: 2, to: 2, fichas: 350, demoPrize: true, badge: 'PREMIO DEMO', title: 'Medalla de Plata del Palco', detail: '350 Fichas Parley de demostración (PREMIO DEMO)', cosmetic: null }),
+  Object.freeze({ from: 3, to: 3, fichas: 200, demoPrize: true, badge: 'PREMIO DEMO', title: 'Medalla de Bronce de la Grada', detail: '200 Fichas Parley de demostración (PREMIO DEMO)', cosmetic: null }),
+  Object.freeze({ from: 4, to: 7, fichas: 120, demoPrize: false, badge: null, title: null, detail: null, cosmetic: null }),
+  Object.freeze({ from: 8, to: 12, fichas: 75, demoPrize: false, badge: null, title: null, detail: null, cosmetic: null }),
+  Object.freeze({ from: 13, to: 17, fichas: 40, demoPrize: false, badge: null, title: null, detail: null, cosmetic: null }),
 ]);
 
 /** Semana ISO 'AAAA-Www' de una fecha 'AAAA-MM-DD' (UTC; la semana empieza el lunes). */
@@ -442,11 +461,10 @@ export function rankingReward(position) {
 // --- Tutorial y modo libre -------------------------------------------------------------------------
 
 /**
- * Juegos cuyo PRIMER intento del Nivel 1 es gratis (tutorial). En Zona de Strike la práctica guiada
- * (D-22, mines-practice.js) sustituye a ese intento gratis; lo mismo en Subida al Palco con su
- * práctica guiada (D-32, towers-practice.js): sus N1 cobran entrada desde el primer intento. El Derby lo conserva mientras no tenga su propia práctica.
+ * Juegos cuyo PRIMER intento del Nivel 1 es gratis (tutorial). La práctica guiada sustituye a ese
+ * intento gratis en los 3 juegos (D-22, D-32, D-35): todos los N1 cobran entrada desde el inicio.
  */
-export const FREE_FIRST_ATTEMPT = Object.freeze({ mines: false, towers: false, derby: true });
+export const FREE_FIRST_ATTEMPT = Object.freeze({ mines: false, towers: false, derby: false });
 
 /**
  * Lo que se descuenta del saldo al empezar un intento. El tutorial (el PRIMER intento del Nivel 1

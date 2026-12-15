@@ -39,16 +39,25 @@ test('estrellas por alcance en los 25 niveles: 1★ en la meta, 2★ y 3★ en s
   assert.throws(() => towersStarsReached({ game: 'mines' }, 1));
 });
 
-test('meta asegurada: caer después de la meta conserva la torre y las estrellas, pero no paga fichas', () => {
-  const l = TOWERS_LEVELS[0];
-  const entry = entryCost(l);
-  const fell = towersRoundResult(l, climbTo(l, l.goalFloor, 'fall'), entry);
+test('meta asegurada solo en Torre 1 (D-36): en Torre 2+ caer antes de cobrar pierde la ronda', () => {
+  const l1 = TOWERS_LEVELS[0];
+  const entry1 = entryCost(l1);
+  const fell = towersRoundResult(l1, climbTo(l1, l1.goalFloor, 'fall'), entry1);
   assert.deepEqual({ ...fell }, { stars: 1, passed: true, payout: 0 });
-  const early = towersRoundResult(l, climbTo(l, l.goalFloor - 1, 'fall'), entry);
+  const early = towersRoundResult(l1, climbTo(l1, l1.goalFloor - 1, 'fall'), entry1);
   assert.deepEqual({ ...early }, { stars: 0, passed: false, payout: 0 });
-  const fell3 = towersRoundResult(l, climbTo(l, l.star3Floor, 'fall'), entry);
+  const fell3 = towersRoundResult(l1, climbTo(l1, l1.star3Floor, 'fall'), entry1);
   assert.equal(fell3.stars, 3);
   assert.equal(fell3.payout, 0);
+
+  const l2 = TOWERS_LEVELS[1];
+  const entry2 = entryCost(l2);
+  const fell2 = towersRoundResult(l2, climbTo(l2, l2.goalFloor, 'fall'), entry2);
+  assert.deepEqual({ ...fell2 }, { stars: 0, passed: false, payout: 0 });
+  const cashed2 = towersRoundResult(l2, climbTo(l2, l2.goalFloor, 'cash'), entry2);
+  assert.equal(cashed2.passed, true);
+  assert.equal(cashed2.stars, 1);
+  assert.equal(cashed2.payout, towersPayout(entry2, l2.goalFloor, l2.width, l2.traps));
 });
 
 test('cobrar paga towersPayout; la cima cobra sola', () => {
